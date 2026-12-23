@@ -442,21 +442,44 @@
     );
   }
 
+  function keyHits(word, key) {
+    const units = word.units || [...word.code].filter((ch) => KEY_RE.test(ch));
+    return units.filter((unit) => unit === key).length;
+  }
+
+  function lessonHits(picked, key) {
+    return picked.reduce((sum, word) => sum + keyHits(word, key), 0);
+  }
+
   function pickLessonWords(pool, keys) {
     const picked = [];
     let syllables = 0;
+    const add = (word) => {
+      picked.push(word);
+      syllables += word.syllables;
+    };
     const take = (list) => {
       for (const word of weightedShuffle(list)) {
         if (lessonFilled(picked, syllables)) return;
         if (picked.includes(word)) continue;
-        picked.push(word);
-        syllables += word.syllables;
+        add(word);
+      }
+    };
+    // 少用的項目若無夠五擺，允許同一輪重複出題，補到解鎖需要的次數。
+    const fillKey = (key) => {
+      const list = preferFrequent(pool.filter((word) => word.keys.includes(key)));
+      if (list.length === 0) return;
+      take(list);
+      while (lessonHits(picked, key) < MIN_SAMPLES && picked.length < LESSON_MAX_WORDS) {
+        const unused = list.filter((word) => !picked.includes(word));
+        const word = weightedShuffle(unused.length > 0 ? unused : list)[0];
+        add(word);
       }
     };
     // 先練上慢的項目；不足才照慢的順序補，所以會優先用第二慢的項目。
     for (const key of keys) {
-      if (lessonFilled(picked, syllables)) break;
-      take(preferFrequent(pool.filter((word) => word.keys.includes(key))));
+      if (picked.length > 0 && lessonFilled(picked, syllables)) break;
+      fillKey(key);
     }
     if (!lessonFilled(picked, syllables)) take(preferFrequent(pool));
     return picked;
