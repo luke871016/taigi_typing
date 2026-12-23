@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>練習 | 台語文拍字練習</title>
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.0.20" rel="stylesheet" />
+    <link href="./style.css?v=1.0.23" rel="stylesheet" />
   </head>
   <body class="practice-page">
     <div class="container">
@@ -26,7 +26,7 @@
             rows="1"
             autocomplete="off"
             spellcheck="false"
-            placeholder="直接拍字，系統會沓沓仔解鎖欲練習的齒，系統性練習，愈拍愈緊！"
+            placeholder="直接拍字"
           ></textarea>
         </div>
         <p class="practice-banner" id="lessonBanner" hidden></p>
@@ -61,6 +61,7 @@
               <select id="methodSelect" aria-labelledby="methodLabel">
                 <option value="numeric">數字調</option>
                 <option value="telex">Telex</option>
+                <option value="slide">滑台語</option>
               </select>
             </div>
             <div class="practice-field">
@@ -68,6 +69,13 @@
               <select id="inputSelect" aria-labelledby="inputLabel">
                 <option value="roman">羅馬字</option>
                 <option value="hanji">漢字</option>
+              </select>
+            </div>
+            <div class="practice-field">
+              <span class="practice-field-label" id="modeLabel">模式</span>
+              <select id="modeSelect" aria-labelledby="modeLabel">
+                <option value="unlock">逐條解鎖</option>
+                <option value="all">練習全部</option>
               </select>
             </div>
             <div class="practice-field">
@@ -120,7 +128,7 @@
         </div>
       </div>
     </footer>
-    <script src="./practice-data.js?v=4"></script>
-    <script src="./practice.js?v=15"></script>
+    <script src="./practice-data.js?v=5"></script>
+    <script src="./practice.js?v=19"></script>
   </body>
 </html>

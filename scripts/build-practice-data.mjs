@@ -1,6 +1,7 @@
 /**
  * 從辭典 ODS 的「主詞目」產生練習的詞目（漢字、台羅、白話字、歌詞詞頻）。
  * 詞頻用來讓練習頁優先抽高頻詞。按鍵解鎖順序仍由練習頁照輸入碼即時統計。
+ * 練習詞以雙音節以上為主；單音節只收歌詞詞頻達到 MONO_MIN_FREQ 的高頻詞。
  *
  * 用法：node scripts/build-practice-data.mjs [ods路徑] [詞頻csv路徑]
  */
@@ -15,6 +16,8 @@ const root = resolve(here, "..");
 const odsPath = process.argv[2] || resolve(root, "../../kautian (18).ods");
 const freqPath = process.argv[3] || resolve(root, "../../hanji_tailo_word_freq.csv");
 const outPath = resolve(root, "practice-data.js");
+// 歌詞詞頻表前段大約是這个數量級；低過這个的單音節詞無納入練習。
+const MONO_MIN_FREQ = 2000;
 
 const EXTRACT_PY = String.raw`
 import zipfile, sys
@@ -87,6 +90,10 @@ function toPoj(tailo) {
   return ku.POJ().lomaji.normalize("NFC");
 }
 
+function countSyllables(roman) {
+  return roman.split(/--+|-+|\s+/).filter((part) => /\p{L}/u.test(part)).length;
+}
+
 /** 詞內空白改做連字符來對詞頻。雙連字符（輕聲）保持原樣。 */
 function looseTailo(tailo) {
   return tailo.normalize("NFC").trim().replace(/[ \t]+/g, "-");
@@ -127,6 +134,7 @@ const freqTable = loadFreq(freqPath);
 const words = [];
 const seen = new Set();
 let skipped = 0;
+let skippedMono = 0;
 let freqMatched = 0;
 
 for (const line of extracted.stdout.split("\n")) {
@@ -160,6 +168,10 @@ for (const line of extracted.stdout.split("\n")) {
     if (seen.has(key)) continue;
     seen.add(key);
     const freq = freqOf(freqTable, hanji, tailo);
+    if (countSyllables(tailo) < 2 && freq < MONO_MIN_FREQ) {
+      skippedMono += 1;
+      continue;
+    }
     if (freq > 0) freqMatched += 1;
     words.push([hanji, tailo, poj, freq]);
   }
@@ -168,6 +180,7 @@ for (const line of extracted.stdout.split("\n")) {
 const data = {
   source: "kautian 主詞目",
   freqSource: "hanji_tailo_word_freq.csv",
+  monoMinFreq: MONO_MIN_FREQ,
   wordCount: words.length,
   freqMatched,
   words,
@@ -176,5 +189,5 @@ const data = {
 const banner = `/* 由 scripts/build-practice-data.mjs 產生，請勿手改。 */\n`;
 writeFileSync(outPath, banner + "window.PRACTICE_DATA = " + JSON.stringify(data) + ";\n");
 
-console.log(`詞 ${words.length}，對到詞頻 ${freqMatched}，略過 ${skipped}`);
+console.log(`詞 ${words.length}，對到詞頻 ${freqMatched}，略過 ${skipped}，略過低頻單音節 ${skippedMono}`);
 console.log("寫入", outPath);

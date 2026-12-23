@@ -1466,8 +1466,13 @@ rt.has-tone-assist {
   }
 
   .typing-input {
-    font-size: 14px;
+    font-size: 16px;
     padding: 10px;
+  }
+
+  .practice-page .typing-input {
+    font-size: 16px;
+    padding: 12px;
   }
 
   .stat-item {
@@ -1596,6 +1601,11 @@ rt.has-tone-assist {
   padding: 8px 0 24px;
 }
 
+.practice-page .typing-input {
+  min-height: 52px;
+  font-size: 16px;
+}
+
 .key-panel {
   padding-top: 20px;
   border-top: 1px solid var(--borders);
@@ -1671,7 +1681,7 @@ rt.has-tone-assist {
 
 .practice-settings-body {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   padding: 12px 0 0;
 }
@@ -1807,6 +1817,13 @@ rt.has-tone-assist {
   transition: background 0.2s, color 0.2s;
 }
 
+.key-tile.is-wide {
+  width: auto;
+  min-width: 28px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+
 /* --key-mix：0% 紅（慢）到 100% 綠（到目標速度） */
 .key-tile.has-speed {
   background: color-mix(in oklch, var(--link-color) var(--key-mix), #c44);
@@ -1901,12 +1918,57 @@ rt.has-tone-assist {
 }
 
 @media (max-width: 768px) {
+  .practice-page .practice-area {
+    padding: 4px 0 16px;
+  }
+
+  .practice-page .typing-input {
+    min-height: 48px;
+    padding: 12px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
   .practice-settings-body {
     grid-template-columns: 1fr 1fr;
+    gap: 12px 10px;
+  }
+
+  .practice-settings-actions {
+    margin-top: 14px;
+  }
+
+  .practice-skip {
+    width: 100%;
   }
 
   .key-panel-settings summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
     font-size: 13px;
+  }
+
+  .key-panel-toggle {
+    display: contents;
+    margin-left: 0;
+  }
+
+  .key-panel-note {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .key-panel-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .key-panel-current {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    line-height: 1.45;
   }
 
   .practice-area .typing-input {
@@ -1930,5 +1992,11 @@ rt.has-tone-assist {
     width: 26px;
     height: 30px;
     font-size: 15px;
+  }
+
+  .key-tile.is-wide {
+    min-width: 26px;
+    padding: 0 5px;
+    font-size: 13px;
   }
 }

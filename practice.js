@@ -11,6 +11,8 @@
   const LESSON_MAX_WORDS = 8;
   const LESSON_MIN_WORDS = 4;
   const LESSON_SYLLABLES = 24;
+  // 單音節詞干焦收真的高頻詞；門檻佮 build-practice-data.mjs 一致。
+  const MONO_MIN_FREQ = Number(DATA.monoMinFreq) || 2000;
 
   const TONE_COMBINING_MARKS = {
     "\u0301": 2,
@@ -29,6 +31,9 @@
   const TONE_CODE_END_RE = /[0-9xvydwq]$/;
   const KEY_RE = /[a-z0-9]/;
   const CODE_RE = /^[a-z0-9][a-z0-9 -]*$/;
+  const TAILO_INITIALS = ["tsh", "ts", "ph", "th", "kh", "ng", "p", "b", "m", "t", "n", "l", "k", "g", "h", "s", "j"];
+  const POJ_INITIALS = ["chh", "ch", "ph", "th", "kh", "ng", "p", "b", "m", "t", "n", "l", "k", "g", "h", "s", "j"];
+  const SYLLABIC_RE = /^(m|mh|ng|ngh)$/;
 
   function countSyllables(roman) {
     return roman.split(/--+|-+|\s+/).filter((part) => /\p{L}/u.test(part)).length;
@@ -38,6 +43,55 @@
     let count = 0;
     for (const ch of code) if (KEY_RE.test(ch)) count += 1;
     return count;
+  }
+
+  function syllableBase(syllable) {
+    return syllable
+      .normalize("NFD")
+      .replace(/\u0131/g, "i")
+      .replace(TONE_MARK_STRIP_RE, "")
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/hⁿ/g, "ⁿh")
+      .replace(/o\u0358/g, "oo")
+      .replace(/ⁿ/g, "nn");
+  }
+
+  /** 滑台語一个音節拆做聲母佮韻母。零聲母、鼻音韻干焦算韻母。 */
+  function splitInitialFinal(base, sys) {
+    if (SYLLABIC_RE.test(base)) return { initial: "", final: base };
+    const initials = sys === "poj" ? POJ_INITIALS : TAILO_INITIALS;
+    const initial = initials.find((key) => base.startsWith(key)) || "";
+    const final = base.slice(initial.length);
+    if (!final) return { initial: "", final: base };
+    return { initial, final };
+  }
+
+  function romanUnits(roman, sys) {
+    const units = [];
+    for (const token of roman.normalize("NFC").split(/(\s+|-+)/)) {
+      if (!/\p{L}/u.test(token)) continue;
+      const { initial, final } = splitInitialFinal(syllableBase(token), sys);
+      if (initial) units.push(initial);
+      if (final) units.push(final);
+    }
+    return units;
+  }
+
+  function unitSpans(code, units) {
+    const spans = [];
+    let cursor = 0;
+    for (const key of units) {
+      const start = code.indexOf(key, cursor);
+      if (start < 0) return [];
+      spans.push({ key, start, end: start + key.length });
+      cursor = start + key.length;
+    }
+    return spans;
+  }
+
+  function wordStrokeCount(word) {
+    return word.units ? word.units.length : countKeys(word.code);
   }
 
   /**
@@ -84,21 +138,26 @@
     if (combos.has(id)) return combos.get(id);
     const words = [];
     const freq = new Map();
+    const slide = method === "slide";
     for (const [hanji, tailo, poj, wordFreq = 0] of DATA.words) {
       const roman = sys === "poj" ? poj : tailo;
-      const code = romanToCode(roman, method);
+      const syllables = countSyllables(roman);
+      const freqValue = Number(wordFreq) || 0;
+      if (syllables < 2 && freqValue < MONO_MIN_FREQ) continue;
+      const code = romanToCode(roman, slide ? "numeric" : method);
       if (!CODE_RE.test(code) || countKeys(code) === 0) continue;
-      for (const ch of code) {
-        if (KEY_RE.test(ch)) freq.set(ch, (freq.get(ch) || 0) + 1);
-      }
+      const units = slide ? romanUnits(roman, sys) : [...code].filter((ch) => KEY_RE.test(ch));
+      if (units.length === 0) continue;
+      for (const key of units) freq.set(key, (freq.get(key) || 0) + 1);
       words.push({
         hanji,
         roman,
         code,
-        freq: Number(wordFreq) || 0,
-        weight: wordWeight(wordFreq),
-        keys: [...new Set(code.replace(/[^a-z0-9]/g, ""))],
-        syllables: countSyllables(roman),
+        freq: freqValue,
+        weight: wordWeight(freqValue),
+        keys: [...new Set(units)],
+        units: slide ? units : null,
+        syllables,
       });
     }
     const order = [...freq.entries()]
@@ -145,6 +204,7 @@
     systemSelect: document.getElementById("systemSelect"),
     methodSelect: document.getElementById("methodSelect"),
     inputSelect: document.getElementById("inputSelect"),
+    modeSelect: document.getElementById("modeSelect"),
     hintSelect: document.getElementById("hintSelect"),
     targetSelect: document.getElementById("targetSelect"),
     keyTiles: document.getElementById("keyTiles"),
@@ -167,19 +227,38 @@
   }
 
   function method() {
-    return els.methodSelect.value === "telex" ? "telex" : "numeric";
+    const value = els.methodSelect.value;
+    return value === "telex" || value === "slide" ? value : "numeric";
+  }
+
+  function toneMethod() {
+    return method() === "telex" ? "telex" : "numeric";
+  }
+
+  function isSlide() {
+    return method() === "slide";
   }
 
   function inputMode() {
     return els.inputSelect.value === "hanji" ? "hanji" : "roman";
   }
 
+  function practiceMode() {
+    return els.modeSelect.value === "all" ? "all" : "unlock";
+  }
+
   function practiceNames() {
     return {
       system: system() === "poj" ? "白話字" : "台羅",
-      method: method() === "telex" ? "Telex" : "數字調",
+      method: method() === "slide" ? "滑台語" : method() === "telex" ? "Telex" : "數字調",
       input: inputMode() === "roman" ? "拍羅馬字" : "拍漢字",
+      mode: practiceMode() === "all" ? "練習全部" : "逐條解鎖",
     };
+  }
+
+  /** 練習全部直接用全部項目；逐條解鎖才讀進度裡的解鎖數。 */
+  function effectiveUnlocked(current, saved) {
+    return practiceMode() === "all" ? current.order.length : saved.unlocked;
   }
 
   function showHint() {
@@ -239,6 +318,7 @@
       system: system(),
       method: method(),
       inputMode: inputMode(),
+      mode: practiceMode(),
       hint: showHint() ? "code" : "none",
       target: target(),
     };
@@ -294,8 +374,9 @@
     return keys;
   }
 
-  /** 所有練會著的鍵攏到目標速度，就開下一个鍵。 */
+  /** 所有練會著的鍵攏到目標速度，就開下一个鍵。練習全部無閣解鎖。 */
   function unlockReadyKeys() {
+    if (practiceMode() === "all") return [];
     const current = combo();
     const saved = progress();
     const opened = [];
@@ -314,7 +395,7 @@
   function focusKey(current, saved, practicable) {
     let focus = null;
     let lowest = Infinity;
-    current.order.slice(0, saved.unlocked).forEach(({ key }) => {
+    current.order.slice(0, effectiveUnlocked(current, saved)).forEach(({ key }) => {
       if (!practicable.has(key)) return;
       const score = confidence(saved.keys[key]);
       if (score <= lowest) {
@@ -366,16 +447,18 @@
   function renderKeys() {
     const current = combo();
     const saved = progress();
-    const practicable = practicableKeys(lessonPool(current, saved.unlocked));
+    const unlocked = effectiveUnlocked(current, saved);
+    const practicable = practicableKeys(lessonPool(current, unlocked));
     const focus = focusKey(current, saved, practicable);
     els.keyTiles.replaceChildren();
     current.order.forEach(({ key }, index) => {
       const tile = document.createElement("span");
       const stat = saved.keys[key];
-      const locked = index >= saved.unlocked;
+      const locked = index >= unlocked;
       const idle = !locked && !practicable.has(key);
       const measured = !locked && stat && stat.n > 0;
       tile.className = "key-tile";
+      if (key.length > 1) tile.classList.add("is-wide");
       tile.textContent = key;
       tile.dataset.key = key;
       tile.setAttribute("role", "listitem");
@@ -471,14 +554,14 @@
   }
 
   function updateSummary() {
-    const current = combo();2
+    const current = combo();
     const saved = progress();
     const names = practiceNames();
-    els.summary.textContent = `${names.system} · ${names.method} · ${names.input} · 目標 ${target()} 齒/分`;
-    const poolSize = lessonPool(current, saved.unlocked).length;
-    const next = current.order[saved.unlocked];
-    els.note.textContent =
-      `已經解鎖 ${saved.unlocked} / ${current.order.length} 齒`;
+    const unlocked = effectiveUnlocked(current, saved);
+    els.summary.textContent = `${names.system} · ${names.method} · ${names.input} · ${names.mode} · 目標 ${target()} 齒/分`;
+    els.note.textContent = isSlide()
+      ? `已經解鎖 ${unlocked} / ${current.order.length} 个聲韻`
+      : `已經解鎖 ${unlocked} / ${current.order.length} 齒`;
   }
 
   function hintHtml(word) {
@@ -492,7 +575,7 @@
 
   function typedOf(raw, finalize = false) {
     if (state.lesson.mode === "hanji") return normalizeHanji(raw);
-    return romanToCode((raw || "").toLowerCase(), method(), finalize);
+    return romanToCode((raw || "").toLowerCase(), toneMethod(), finalize);
   }
 
   function resetTrack() {
@@ -531,6 +614,13 @@
       wordOfMark,
       marks: [...els.line.querySelectorAll(".char-mark")],
       target: expected.join(""),
+      spans:
+        mode === "roman" && isSlide()
+          ? unitSpans(
+              expected.join(""),
+              words.flatMap((word) => word.units || []),
+            )
+          : null,
     };
     if (!options.keepTimer) {
       els.input.value = "";
@@ -552,7 +642,7 @@
   function beginLesson(options = {}) {
     const current = combo();
     const saved = progress();
-    const pool = lessonPool(current, saved.unlocked);
+    const pool = lessonPool(current, effectiveUnlocked(current, saved));
     const focus = renderKeys();
     updateSummary();
     const words = pickLessonWords(pool, focus);
@@ -580,7 +670,7 @@
         element.classList.add("correct");
         if (!word) return;
         correctSyllables += word.syllables;
-        correctKeys += countKeys(word.code);
+        correctKeys += wordStrokeCount(word);
         if (!broken) leadingWords += 1;
         return;
       }
@@ -633,16 +723,58 @@
     return changed;
   }
 
-  /** 漢字模式看袂著逐鍵，用拍好一个詞的時間平均分予伊的輸入碼。 */
+  /** 滑台語羅馬字：聲母、韻母當作一齒，聲調數字毋算練習單位。 */
+  function trackSlide(typed) {
+    const track = state.track;
+    const goal = state.lesson.target;
+    const spans = state.lesson.spans || [];
+    const now = performance.now();
+    let prefix = 0;
+    while (prefix < typed.length && prefix < goal.length && typed[prefix] === goal[prefix]) {
+      prefix += 1;
+    }
+    let changed = false;
+    if (prefix > track.prefix) {
+      const fresh = spans.filter((span) => span.end > track.prefix && span.end <= prefix);
+      if (track.lastAt !== null && fresh.length > 0) {
+        const perKey = (now - track.lastAt) / fresh.length;
+        if (perKey <= MAX_KEY_INTERVAL_MS) {
+          fresh.forEach((span) => recordHit(span.key, perKey));
+          changed = true;
+        }
+      }
+      track.lastAt = now;
+    } else if (prefix < track.prefix) {
+      track.lastAt = now;
+    }
+    track.prefix = prefix;
+    if (typed.length > prefix) {
+      const span =
+        spans.find((item) => prefix >= item.start && prefix < item.end) ||
+        [...spans].reverse().find((item) => item.end <= prefix) ||
+        spans.find((item) => item.start > prefix);
+      if (track.missAt !== prefix && span) {
+        recordMiss(span.key);
+        track.misses += 1;
+        changed = true;
+      }
+      track.missAt = prefix;
+    } else {
+      track.missAt = -1;
+    }
+    return changed;
+  }
+
+  /** 漢字模式看袂著逐鍵，用拍好一个詞的時間平均分予伊的輸入單位。 */
   function trackHanji(leadingWords) {
     const track = state.track;
     const now = performance.now();
     let changed = false;
     if (leadingWords > track.words) {
       if (track.lastAt !== null) {
-        const keys = state.lesson.words
-          .slice(track.words, leadingWords)
-          .flatMap((word) => [...word.code].filter((ch) => KEY_RE.test(ch)));
+        const keys = state.lesson.words.slice(track.words, leadingWords).flatMap((word) =>
+          word.units ? word.units : [...word.code].filter((ch) => KEY_RE.test(ch)),
+        );
         const perKey = (now - track.lastAt) / keys.length;
         if (perKey <= MAX_KEY_INTERVAL_MS) {
           keys.forEach((key) => recordHit(key, perKey));
@@ -695,11 +827,12 @@
     if (!state.startedAt && raw.trim().length > 0) state.startedAt = Date.now();
     if (lesson.mode === "roman") {
       const typed = typedOf(raw);
-      if (trackRoman(typed)) renderKeys();
+      const track = isSlide() ? trackSlide : trackRoman;
+      if (track(typed)) renderKeys();
       evaluate(typed);
       if (state.composing) return;
       if (typedOf(raw, true) === lesson.target) {
-        trackRoman(lesson.target);
+        track(lesson.target);
         finishLesson();
       }
       return;
@@ -717,6 +850,7 @@
     if (saved.system) els.systemSelect.value = saved.system;
     if (saved.method) els.methodSelect.value = saved.method;
     if (saved.inputMode) els.inputSelect.value = saved.inputMode;
+    if (saved.mode) els.modeSelect.value = saved.mode;
     if (saved.hint) els.hintSelect.value = saved.hint;
     if (saved.target) els.targetSelect.value = String(saved.target);
     if (!els.targetSelect.value) els.targetSelect.value = String(DEFAULT_TARGET);
@@ -726,6 +860,11 @@
         saveSettings();
         beginLesson();
       });
+    });
+    els.modeSelect.addEventListener("change", () => {
+      saveSettings();
+      syncPlaceholder();
+      beginLesson();
     });
     els.hintSelect.addEventListener("change", () => {
       saveSettings();
@@ -898,9 +1037,22 @@
   });
   els.input.addEventListener("paste", (event) => event.preventDefault());
 
+  function syncPlaceholder() {
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      els.input.placeholder = "直接拍字";
+      return;
+    }
+    els.input.placeholder =
+      practiceMode() === "all"
+        ? "直接拍字，這陣會用全部的詞練習。"
+        : "直接拍字，系統會沓沓仔解鎖欲練習的齒，系統性練習，愈拍愈緊！";
+  }
+
   migrateProgress();
   bindSettings();
-  [els.systemSelect, els.methodSelect, els.inputSelect, els.hintSelect, els.targetSelect].forEach(
+  syncPlaceholder();
+  window.matchMedia("(max-width: 768px)").addEventListener("change", syncPlaceholder);
+  [els.systemSelect, els.methodSelect, els.inputSelect, els.modeSelect, els.hintSelect, els.targetSelect].forEach(
     enhanceSelect,
   );
   beginLesson();
