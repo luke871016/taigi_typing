@@ -163,6 +163,15 @@
     const order = [...freq.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([key]) => ({ key }));
+    // 滑台語的 tsh／chh 愛掰才拍會著，佮直接點擊的 p 對調，起步先練較簡單的聲母。
+    if (slide) {
+      const swipeInitial = sys === "poj" ? "chh" : "tsh";
+      const swipeAt = order.findIndex(({ key }) => key === swipeInitial);
+      const tapAt = order.findIndex(({ key }) => key === "p");
+      if (swipeAt >= 0 && tapAt >= 0) {
+        [order[swipeAt], order[tapAt]] = [order[tapAt], order[swipeAt]];
+      }
+    }
     const rank = new Map(order.map(({ key }, index) => [key, index]));
     const cover = new Array(order.length).fill(0);
     for (const word of words) {
@@ -398,7 +407,8 @@
     current.order.slice(0, effectiveUnlocked(current, saved)).forEach(({ key }) => {
       if (!practicable.has(key)) return;
       const score = confidence(saved.keys[key]);
-      if (score <= lowest) {
+      // 分數仝款時留佇頻率順序較頭前的項目，例如滑台語先練 k。
+      if (score < lowest) {
         focus = key;
         lowest = score;
       }
