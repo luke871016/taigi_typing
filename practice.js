@@ -12,6 +12,7 @@
   const LESSON_MIN_WORDS = 4;
   const LESSON_SYLLABLES = 24;
   // 單音節詞干焦收真的高頻詞；門檻佮 build-practice-data.mjs 一致。
+  // 詞數不足的項目才會再用 DATA.rareMono。
   const MONO_MIN_FREQ = Number(DATA.monoMinFreq) || 2000;
 
   const TONE_COMBINING_MARKS = {
@@ -137,19 +138,18 @@
     const id = `${sys}-${method}`;
     if (combos.has(id)) return combos.get(id);
     const words = [];
+    const rareWords = [];
     const freq = new Map();
     const slide = method === "slide";
-    for (const [hanji, tailo, poj, wordFreq = 0] of DATA.words) {
+    const readWord = ([hanji, tailo, poj, wordFreq = 0]) => {
       const roman = sys === "poj" ? poj : tailo;
       const syllables = countSyllables(roman);
       const freqValue = Number(wordFreq) || 0;
-      if (syllables < 2 && freqValue < MONO_MIN_FREQ) continue;
       const code = romanToCode(roman, slide ? "numeric" : method);
-      if (!CODE_RE.test(code) || countKeys(code) === 0) continue;
+      if (!CODE_RE.test(code) || countKeys(code) === 0) return null;
       const units = slide ? romanUnits(roman, sys) : [...code].filter((ch) => KEY_RE.test(ch));
-      if (units.length === 0) continue;
-      for (const key of units) freq.set(key, (freq.get(key) || 0) + 1);
-      words.push({
+      if (units.length === 0) return null;
+      return {
         hanji,
         roman,
         code,
@@ -158,7 +158,16 @@
         keys: [...new Set(units)],
         units: slide ? units : null,
         syllables,
-      });
+      };
+    };
+    for (const entry of DATA.words) {
+      const word = readWord(entry);
+      if (!word) continue;
+      if (word.syllables < 2 && word.freq < MONO_MIN_FREQ) continue;
+      for (const key of word.units || [...word.code].filter((ch) => KEY_RE.test(ch))) {
+        freq.set(key, (freq.get(key) || 0) + 1);
+      }
+      words.push(word);
     }
     const order = [...freq.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -178,13 +187,21 @@
       word.maxRank = Math.max(...word.keys.map((key) => rank.get(key)));
       cover[word.maxRank] += 1;
     }
+    // 低頻單音節無影響解鎖順序，干焦佇某一个項目詞數不足的時陣補入去。
+    for (const entry of DATA.rareMono || []) {
+      const word = readWord(entry);
+      if (!word || word.syllables !== 1) continue;
+      if (word.keys.some((key) => !rank.has(key))) continue;
+      word.maxRank = Math.max(...word.keys.map((key) => rank.get(key)));
+      rareWords.push(word);
+    }
     let startKeys = Math.min(MIN_START_KEYS, order.length);
     let available = cover.slice(0, startKeys).reduce((sum, n) => sum + n, 0);
     while (startKeys < order.length && available < MIN_START_WORDS) {
       available += cover[startKeys];
       startKeys += 1;
     }
-    const combo = { id, order, cover, words, startKeys };
+    const combo = { id, order, cover, words, rareWords, startKeys };
     combos.set(id, combo);
     return combo;
   }
@@ -377,6 +394,10 @@
     return current.words.filter((word) => word.maxRank < unlocked);
   }
 
+  function rarePool(current, unlocked) {
+    return (current.rareWords || []).filter((word) => word.maxRank < unlocked);
+  }
+
   function practicableKeys(pool) {
     const keys = new Set();
     for (const word of pool) word.keys.forEach((key) => keys.add(key));
@@ -451,7 +472,19 @@
     return picked.reduce((sum, word) => sum + keyHits(word, key), 0);
   }
 
-  function pickLessonWords(pool, keys) {
+  /** 某一个項目可用的詞若未滿五個，就加入較低頻的單音節詞。 */
+  function keyWordList(pool, extras, key) {
+    const coreList = pool.filter((word) => word.keys.includes(key));
+    const list = preferFrequent(coreList);
+    if (list.length >= MIN_SAMPLES) return list;
+    const rare = extras.filter((word) => word.keys.includes(key));
+    if (rare.length === 0) return list;
+    const merged = list.concat(rare);
+    const preferred = preferFrequent(merged);
+    return preferred.length >= MIN_SAMPLES ? preferred : merged;
+  }
+
+  function pickLessonWords(pool, keys, extras = []) {
     const picked = [];
     let syllables = 0;
     const add = (word) => {
@@ -467,7 +500,7 @@
     };
     // 少用的項目若無夠五擺，允許同一輪重複出題，補到解鎖需要的次數。
     const fillKey = (key) => {
-      const list = preferFrequent(pool.filter((word) => word.keys.includes(key)));
+      const list = keyWordList(pool, extras, key);
       if (list.length === 0) return;
       take(list);
       while (lessonHits(picked, key) < MIN_SAMPLES && picked.length < LESSON_MAX_WORDS) {
@@ -683,11 +716,12 @@
   function beginLesson(options = {}) {
     const current = combo();
     const saved = progress();
-    const pool = lessonPool(current, effectiveUnlocked(current, saved));
+    const unlocked = effectiveUnlocked(current, saved);
+    const pool = lessonPool(current, unlocked);
     const keys = rankedPracticeKeys(current, saved, practicableKeys(pool));
     renderKeys();
     updateSummary();
-    const words = pickLessonWords(pool, keys);
+    const words = pickLessonWords(pool, keys, rarePool(current, unlocked));
     if (words.length > 0) renderLesson(words, options);
   }
 

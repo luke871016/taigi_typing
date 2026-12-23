@@ -2,6 +2,7 @@
  * 從辭典 ODS 的「主詞目」產生練習的詞目（漢字、台羅、白話字、歌詞詞頻）。
  * 詞頻用來讓練習頁優先抽高頻詞。按鍵解鎖順序仍由練習頁照輸入碼即時統計。
  * 練習詞以雙音節以上為主；單音節只收歌詞詞頻達到 MONO_MIN_FREQ 的高頻詞。
+ * 較低頻的單音節另外放 rareMono，給詞數不足的練習項目補題。
  *
  * 用法：node scripts/build-practice-data.mjs [ods路徑] [詞頻csv路徑]
  */
@@ -132,9 +133,9 @@ function freqOf(table, hanji, tailo) {
 const freqTable = loadFreq(freqPath);
 
 const words = [];
+const rareMono = [];
 const seen = new Set();
 let skipped = 0;
-let skippedMono = 0;
 let freqMatched = 0;
 
 for (const line of extracted.stdout.split("\n")) {
@@ -169,7 +170,7 @@ for (const line of extracted.stdout.split("\n")) {
     seen.add(key);
     const freq = freqOf(freqTable, hanji, tailo);
     if (countSyllables(tailo) < 2 && freq < MONO_MIN_FREQ) {
-      skippedMono += 1;
+      rareMono.push([hanji, tailo, poj, freq]);
       continue;
     }
     if (freq > 0) freqMatched += 1;
@@ -184,10 +185,11 @@ const data = {
   wordCount: words.length,
   freqMatched,
   words,
+  rareMono,
 };
 
 const banner = `/* 由 scripts/build-practice-data.mjs 產生，請勿手改。 */\n`;
 writeFileSync(outPath, banner + "window.PRACTICE_DATA = " + JSON.stringify(data) + ";\n");
 
-console.log(`詞 ${words.length}，對到詞頻 ${freqMatched}，略過 ${skipped}，略過低頻單音節 ${skippedMono}`);
+console.log(`詞 ${words.length}，對到詞頻 ${freqMatched}，略過 ${skipped}，低頻單音節 ${rareMono.length}`);
 console.log("寫入", outPath);
