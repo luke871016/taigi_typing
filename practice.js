@@ -7,7 +7,7 @@
   const MIN_SAMPLES = 5;
   const SPEED_SMOOTHING = 0.2;
   const MAX_KEY_INTERVAL_MS = 2000;
-  const DEFAULT_TARGET = 125;
+  const DEFAULT_TARGET = 50;
   const LESSON_MAX_WORDS = 8;
   const LESSON_MIN_WORDS = 4;
   const LESSON_SYLLABLES = 24;
