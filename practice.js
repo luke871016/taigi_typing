@@ -401,19 +401,17 @@
     return opened;
   }
 
+  function rankedPracticeKeys(current, saved, practicable) {
+    // 分數仝款時留佇頻率順序較頭前的項目，例如滑台語先練 k。
+    return current.order
+      .slice(0, effectiveUnlocked(current, saved))
+      .map(({ key }) => key)
+      .filter((key) => practicable.has(key))
+      .sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
+  }
+
   function focusKey(current, saved, practicable) {
-    let focus = null;
-    let lowest = Infinity;
-    current.order.slice(0, effectiveUnlocked(current, saved)).forEach(({ key }) => {
-      if (!practicable.has(key)) return;
-      const score = confidence(saved.keys[key]);
-      // 分數仝款時留佇頻率順序較頭前的項目，例如滑台語先練 k。
-      if (score < lowest) {
-        focus = key;
-        lowest = score;
-      }
-    });
-    return focus;
+    return rankedPracticeKeys(current, saved, practicable)[0] || null;
   }
 
   // 歌詞詞頻差很多。用 log(1+freq) 才會優先高頻，又無予「的、你、我」佔滿每一列。
@@ -437,20 +435,30 @@
     return known.length > 0 ? known : list;
   }
 
-  function pickLessonWords(pool, focus) {
+  function lessonFilled(picked, syllables) {
+    return (
+      picked.length >= LESSON_MAX_WORDS ||
+      (syllables >= LESSON_SYLLABLES && picked.length >= LESSON_MIN_WORDS)
+    );
+  }
+
+  function pickLessonWords(pool, keys) {
     const picked = [];
     let syllables = 0;
     const take = (list) => {
       for (const word of weightedShuffle(list)) {
-        if (picked.length >= LESSON_MAX_WORDS) return;
-        if (syllables >= LESSON_SYLLABLES && picked.length >= LESSON_MIN_WORDS) return;
+        if (lessonFilled(picked, syllables)) return;
         if (picked.includes(word)) continue;
         picked.push(word);
         syllables += word.syllables;
       }
     };
-    if (focus) take(preferFrequent(pool.filter((word) => word.keys.includes(focus))));
-    take(preferFrequent(pool));
+    // 先練上慢的項目；不足才照慢的順序補，所以會優先用第二慢的項目。
+    for (const key of keys) {
+      if (lessonFilled(picked, syllables)) break;
+      take(preferFrequent(pool.filter((word) => word.keys.includes(key))));
+    }
+    if (!lessonFilled(picked, syllables)) take(preferFrequent(pool));
     return picked;
   }
 
@@ -653,9 +661,10 @@
     const current = combo();
     const saved = progress();
     const pool = lessonPool(current, effectiveUnlocked(current, saved));
-    const focus = renderKeys();
+    const keys = rankedPracticeKeys(current, saved, practicableKeys(pool));
+    renderKeys();
     updateSummary();
-    const words = pickLessonWords(pool, focus);
+    const words = pickLessonWords(pool, keys);
     if (words.length > 0) renderLesson(words, options);
   }
 
