@@ -240,7 +240,10 @@
     inputSelect: document.getElementById("inputSelect"),
     modeSelect: document.getElementById("modeSelect"),
     hintSelect: document.getElementById("hintSelect"),
-    targetSelect: document.getElementById("targetSelect"),
+    targetRange: document.getElementById("targetRange"),
+    targetValue: document.getElementById("targetValue"),
+    targetDown: document.getElementById("targetDown"),
+    targetUp: document.getElementById("targetUp"),
     keyTiles: document.getElementById("keyTiles"),
     line: document.getElementById("lessonLine"),
     input: document.getElementById("lessonInput"),
@@ -299,7 +302,7 @@
   }
 
   function target() {
-    return Number(els.targetSelect.value) || DEFAULT_TARGET;
+    return Number(els.targetRange.value) || DEFAULT_TARGET;
   }
 
   function combo() {
@@ -992,8 +995,8 @@
     if (saved.inputMode) els.inputSelect.value = saved.inputMode;
     if (saved.mode) els.modeSelect.value = saved.mode;
     if (saved.hint) els.hintSelect.value = saved.hint;
-    if (saved.target) els.targetSelect.value = String(saved.target);
-    if (!els.targetSelect.value) els.targetSelect.value = String(DEFAULT_TARGET);
+    els.targetRange.value = String(Number(saved.target) || DEFAULT_TARGET);
+    syncTarget();
 
     [els.systemSelect, els.methodSelect, els.inputSelect].forEach((select) => {
       select.addEventListener("change", () => {
@@ -1010,17 +1013,31 @@
       saveSettings();
       if (state.lesson) renderLesson(state.lesson.words, { keepTimer: true });
     });
-    els.targetSelect.addEventListener("change", () => {
+    // 解鎖了收袂轉來，所以徙滑桿的時無檢查，等拍了一組才解鎖
+    els.targetRange.addEventListener("input", () => {
+      syncTarget();
       saveSettings();
-      const opened = unlockReadyKeys();
-      saveProgress();
-      if (opened.length > 0) {
-        beginLesson();
-        return;
-      }
       renderKeys();
       updateSummary();
     });
+    const step = (move) => () => {
+      els.targetRange[move]();
+      els.targetRange.dispatchEvent(new Event("input"));
+    };
+    els.targetDown.addEventListener("click", step("stepDown"));
+    els.targetUp.addEventListener("click", step("stepUp"));
+  }
+
+  function syncTarget() {
+    const range = els.targetRange;
+    const min = Number(range.min);
+    const max = Number(range.max);
+    const text = `${target()} 齒/分`;
+    els.targetValue.textContent = text;
+    range.setAttribute("aria-valuetext", text);
+    range.style.setProperty("--fill", `${((target() - min) / (max - min)) * 100}%`);
+    els.targetDown.disabled = target() <= min;
+    els.targetUp.disabled = target() >= max;
   }
 
   /** 原生 select 留咧保存值，外觀佮展開的選單改用家己的樣式。 */
@@ -1212,7 +1229,7 @@
   bindSettings();
   syncPlaceholder();
   window.matchMedia("(max-width: 768px)").addEventListener("change", syncPlaceholder);
-  [els.systemSelect, els.methodSelect, els.inputSelect, els.modeSelect, els.hintSelect, els.targetSelect].forEach(
+  [els.systemSelect, els.methodSelect, els.inputSelect, els.modeSelect, els.hintSelect].forEach(
     enhanceSelect,
   );
   beginLesson();

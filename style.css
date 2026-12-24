@@ -963,9 +963,76 @@ html:has(.result-section:not(.is-reserved)) {
 
 .practice-settings-body {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 12px;
   padding-top: 16px;
+}
+
+/* 目標速度：家己一逝，滑桿才有夠長通揀 */
+.target-field {
+  grid-column: 1 / -1;
+}
+
+.target-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.target-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.target-control button {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.target-control button:disabled {
+  border-color: var(--line);
+  color: var(--edge);
+  cursor: default;
+}
+
+.target-control input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(to right, var(--green) var(--fill, 0%), var(--line) var(--fill, 0%))
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+.target-control input::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  -webkit-appearance: none;
+  background: var(--green);
+}
+
+.target-control input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.target-control input:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .practice-field-label {

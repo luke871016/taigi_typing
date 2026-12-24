@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>練習 | 台語文拍字練習</title>
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.4.5" rel="stylesheet" />
+    <link href="./style.css?v=1.4.6" rel="stylesheet" />
   </head>
   <body class="practice-page">
     <div class="container">
@@ -59,25 +59,16 @@
               <option value="code">顯示輸入碼</option>
             </select>
           </div>
-          <div class="practice-field">
-            <span class="practice-field-label" id="targetLabel">目標速度</span>
-            <select id="targetSelect" aria-labelledby="targetLabel">
-              <option value="10">10 齒/分</option>
-              <option value="20">20 齒/分</option>
-              <option value="30">30 齒/分</option>
-              <option value="40">40 齒/分</option>
-              <option value="50" selected>50 齒/分</option>
-              <option value="75">75 齒/分</option>
-              <option value="100">100 齒/分</option>
-              <option value="125">125 齒/分</option>
-              <option value="150">150 齒/分</option>
-              <option value="175">175 齒/分</option>
-              <option value="200">200 齒/分</option>
-              <option value="250">250 齒/分</option>
-              <option value="300">300 齒/分</option>
-              <option value="350">350 齒/分</option>
-              <option value="400">400 齒/分</option>
-            </select>
+          <div class="practice-field target-field">
+            <div class="target-head">
+              <label class="practice-field-label" for="targetRange">目標速度</label>
+              <output id="targetValue" for="targetRange"></output>
+            </div>
+            <div class="target-control">
+              <button type="button" id="targetDown" aria-label="目標減 5">−</button>
+              <input type="range" id="targetRange" min="10" max="400" step="5" value="50" />
+              <button type="button" id="targetUp" aria-label="目標加 5">+</button>
+            </div>
           </div>
         </div>
         <div class="practice-settings-actions">
@@ -128,6 +119,6 @@
       </div>
     </footer>
     <script src="./practice-data.js?v=6"></script>
-    <script src="./practice.js?v=32"></script>
+    <script src="./practice.js?v=33"></script>
   </body>
 </html>
