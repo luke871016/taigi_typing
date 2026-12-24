@@ -407,6 +407,7 @@ textarea.field {
 .article-meta {
   display: flex;
   flex-wrap: wrap;
+  margin-top: 6px;
   gap: 0 16px;
   color: var(--muted);
   font-size: 14px;
