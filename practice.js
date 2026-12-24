@@ -667,7 +667,7 @@
     const saved = progress();
     const names = practiceNames();
     const unlocked = effectiveUnlocked(current, saved);
-    els.summary.textContent = `${names.system} · ${names.method} · ${names.input} · ${names.mode} · 目標 ${target()} 齒/分`;
+    els.summary.textContent = `${names.system}｜${names.method}｜${names.input}｜${names.mode}｜目標 ${target()} 齒/分`;
     els.note.textContent = isSlide()
       ? `已經解鎖 ${unlocked} / ${current.order.length} 个聲韻`
       : `已經解鎖 ${unlocked} / ${current.order.length} 齒`;
