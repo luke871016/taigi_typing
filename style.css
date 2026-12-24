@@ -16,6 +16,7 @@
   --field: #f4f6f5;
   --bad: #b93535;
   --bad-bg: #fcecea;
+  --slow: #d9622b;
 
   /* 題目的色，會綴這馬是毋是咧拍彼句改變 */
   --fg: var(--ink);
@@ -1085,6 +1086,12 @@ button.select-menu-button {
   font-size: 15px;
 }
 
+.focus-item {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.focus-item kbd,
 .practice-next kbd {
   padding: 1px 7px;
   border: 1px solid var(--edge);
@@ -1137,7 +1144,7 @@ button.select-menu-button {
   padding: 0;
 }
 
-/* 齒下跤的綠線是速度，規條滇就是到目標速度 */
+/* 線的長度佮色攏是速度：慢是橙，愈緊愈綠，規條滇就是到目標速度 */
 .key-tile {
   overflow: hidden;
   display: inline-flex;
@@ -1153,10 +1160,16 @@ button.select-menu-button {
   font-size: 16px;
   line-height: 1;
   cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 .key-tile.has-speed {
-  background: linear-gradient(var(--green), var(--green)) left bottom / var(--key-mix) 4px no-repeat var(--paper);
+  --speed: color-mix(in oklch, var(--green) var(--key-mix), var(--slow));
+  border-color: color-mix(in srgb, var(--speed) 50%, var(--paper));
+  background:
+    linear-gradient(var(--speed), var(--speed)) left bottom / var(--key-mix) 4px no-repeat,
+    color-mix(in srgb, var(--speed) 26%, var(--paper));
 }
 
 .key-tile.is-idle {

@@ -225,6 +225,7 @@
     settings: loadJson(SETTINGS_KEY),
     progress: loadJson(PROGRESS_KEY),
     lesson: null,
+    focus: null,
     track: null,
     startedAt: null,
     finished: false,
@@ -437,10 +438,6 @@
       .sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
   }
 
-  function focusKey(current, saved, practicable) {
-    return rankedPracticeKeys(current, saved, practicable)[0] || null;
-  }
-
   // 歌詞詞頻差很多。用 log(1+freq) 才會優先高頻，又無予「的、你、我」佔滿每一列。
   const UNSEEN_WORD_WEIGHT = 0.15;
 
@@ -554,7 +551,6 @@
     const saved = progress();
     const unlocked = effectiveUnlocked(current, saved);
     const practicable = practicableKeys(lessonPool(current, unlocked));
-    const focus = focusKey(current, saved, practicable);
     els.keyTiles.replaceChildren();
     const slots = keyboardSlots(current);
     current.order.forEach(({ key }, index) => {
@@ -591,18 +587,22 @@
       if (tile.dataset.speed) label.push(`${tile.dataset.speed} 齒/分`, tile.dataset.meta);
       if (tile.dataset.status) label.push(tile.dataset.status);
       tile.setAttribute("aria-label", label.join("，"));
-      if (key === focus) tile.classList.add("is-focus");
+      if (key === state.focus) tile.classList.add("is-focus");
       const slot = slots && slots.get(key);
       if (slot) slot.replaceWith(tile);
       else els.keyTiles.appendChild(tile);
     });
-    const hovered = els.keyTiles.querySelector(".key-tile:hover");
+    // 觸控點過的齒會一直算 :hover，所以干焦滑鼠才照 hover 重畫
+    const hovered = pointerKind === "mouse" && els.keyTiles.querySelector(".key-tile:hover");
     if (hovered) showKeyTip(hovered);
     else hideKeyTip();
-    return focus;
   }
 
+  let pointerKind = "mouse";
+  let tipKey = null;
+
   function showKeyTip(tile) {
+    tipKey = tile.dataset.key;
     const tip = els.keyTip;
     tip.replaceChildren();
     const name = document.createElement("div");
@@ -644,6 +644,7 @@
   }
 
   function hideKeyTip() {
+    tipKey = null;
     els.keyTip.hidden = true;
   }
 
@@ -655,8 +656,12 @@
     let left = rect.left + rect.width / 2 - tipRect.width / 2;
     let top = rect.bottom + gap;
     left = Math.max(gap, Math.min(left, window.innerWidth - tipRect.width - gap));
-    if (top + tipRect.height > window.innerHeight - gap) top = rect.top - tipRect.height - gap;
-    if (top < gap) top = gap;
+    // 手機鍵盤展開的時，看會著的範圍比 innerHeight 較細
+    const view = window.visualViewport;
+    const viewTop = view ? view.offsetTop : 0;
+    const viewBottom = view ? view.offsetTop + view.height : window.innerHeight;
+    if (top + tipRect.height > viewBottom - gap) top = rect.top - tipRect.height - gap;
+    if (top < viewTop + gap) top = viewTop + gap;
     tip.style.left = `${Math.round(left)}px`;
     tip.style.top = `${Math.round(top)}px`;
   }
@@ -671,11 +676,15 @@
     const saved = progress();
     const names = practiceNames();
     const unlocked = effectiveUnlocked(current, saved);
-    els.summary.innerHTML = spacedItemsHtml([
-      names.method,
-      inputMode() === "hanji" ? "拍漢字" : `拍${names.system}`,
-      `目標 ${target()} 齒/分`,
-    ]);
+    const focus = state.focus
+      ? ` <span class="focus-item">專注練 <kbd>${escapeHtml(state.focus)}</kbd></span>`
+      : "";
+    els.summary.innerHTML =
+      spacedItemsHtml([
+        names.method,
+        inputMode() === "hanji" ? "拍漢字" : `拍${names.system}`,
+        `目標 ${target()} 齒/分`,
+      ]) + focus;
     els.note.textContent = isSlide()
       ? `已經解鎖 ${unlocked} / ${current.order.length} 个聲韻`
       : `已經解鎖 ${unlocked} / ${current.order.length} 齒`;
@@ -770,6 +779,8 @@
     const unlocked = effectiveUnlocked(current, saved);
     const pool = lessonPool(current, unlocked);
     const keys = rankedPracticeKeys(current, saved, practicableKeys(pool));
+    // 這輪的詞是照這个齒選的，所以規輪攏固定，後一輪才換
+    state.focus = keys[0] || null;
     renderKeys();
     updateSummary();
     const words = pickLessonWords(pool, keys, rarePool(current, unlocked));
@@ -949,6 +960,7 @@
 
   function onInput() {
     if (!state.lesson || state.finished) return;
+    if (pointerKind !== "mouse") hideKeyTip();
     fitInput();
     const lesson = state.lesson;
     const raw = els.input.value;
@@ -1132,12 +1144,31 @@
     beginLesson();
   });
 
+  // 滑鼠：停佇頂懸就顯示。觸控：點一下顯示，閣點一下收起來。
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      pointerKind = event.pointerType || "mouse";
+      if (!event.target.closest(".key-tile")) hideKeyTip();
+    },
+    true,
+  );
+  // 點齒的時莫予輸入框失去焦點，手機鍵盤才袂收起來
+  els.keyTiles.addEventListener("mousedown", (event) => event.preventDefault());
+  els.keyTiles.addEventListener("click", (event) => {
+    const tile = event.target.closest(".key-tile");
+    if (!tile || pointerKind === "mouse") return;
+    if (tipKey === tile.dataset.key) hideKeyTip();
+    else showKeyTip(tile);
+  });
   els.keyTiles.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
+    pointerKind = "mouse";
     const tile = event.target.closest(".key-tile");
     if (tile) showKeyTip(tile);
   });
   els.keyTiles.addEventListener("pointerout", (event) => {
-    if (!event.target.closest(".key-tile")) return;
+    if (event.pointerType !== "mouse" || !event.target.closest(".key-tile")) return;
     const related = event.relatedTarget;
     const next = related && related.closest ? related.closest(".key-tile") : null;
     if (next && els.keyTiles.contains(next)) return;
