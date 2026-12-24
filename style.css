@@ -1,30 +1,29 @@
 @import url("https://font.emtech.cc/css/GenKiGothicTW");
 
 /*
-  綠色＝「這馬佇遮」：頁首、當咧拍的彼句、成績、練習的題目。
-  其他的所在攏是白底烏字。
+  規頁上大的字是欲拍的題目，其他的攏維持一般閱讀的大細。
+  綠色干焦用佇：揀著的項目、主要按鈕、當咧拍的線、拍著的字。
 */
 :root {
   --green: #5c8273;
-  --ink: #0f1613;
+  --green-dark: #4a6b5e;
+  --ink: #26302c;
   --paper: #fff;
-  --muted: #5b6762;
-  --faint: #94a09b;
-  --line: #d8dfdc;
-  --field: #f0f3f2;
+  --muted: #5f6b66;
+  --faint: #7d8883;
+  --line: #dde3e0;
+  --edge: #b4beb9;
+  --field: #f4f6f5;
+  --bad: #b93535;
+  --bad-bg: #fcecea;
 
-  /* 會綴所在的底色改變的色 */
+  /* 題目的色，會綴這馬是毋是咧拍彼句改變 */
   --fg: var(--ink);
   --sub: var(--muted);
-  --done: var(--green);
-  --rule: var(--faint);
-  --bad: #c02a2a;
-  --bad-bg: #fce9e7;
 
   --radius: 6px;
   --gutter: 24px;
-  --label-col: 176px;
-  /* 予容器內底的區塊鋪到畫面兩爿 */
+  --label-col: 128px;
   --bleed: calc(50vw - 50%);
   --font-body: tauhu-oo, sans-serif;
   --font-heading: GenKiGothicTW, tauhu-oo, sans-serif;
@@ -37,7 +36,6 @@
 }
 
 html {
-  background: var(--green);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -48,44 +46,13 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
 .container {
-  max-width: 1040px;
+  max-width: 800px;
   margin: 0 auto;
-}
-
-/* ---------- 綠色的區塊 ---------- */
-
-.site-header,
-.source-options,
-.info-section,
-.typing-section,
-.result-section:not(.is-reserved),
-.finish-buttons-container,
-.settings,
-.practice-page .practice-area {
-  margin-inline: calc(var(--bleed) * -1);
-  padding-inline: var(--bleed);
-}
-
-.site-header,
-.source-options,
-.info-section:focus-within,
-.typing-section:focus-within,
-.result-section:not(.is-reserved),
-.practice-area:has(.result-section:not(.is-reserved)) .finish-buttons-container,
-.settings,
-.practice-page .practice-area {
-  --fg: #fff;
-  --sub: #fff;
-  --done: var(--ink);
-  --rule: #fff;
-  --bad-bg: #fff;
-  background: var(--green);
-  color: #fff;
 }
 
 h1,
@@ -98,7 +65,7 @@ h4 {
 
 a {
   color: inherit;
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: 1px;
   text-decoration-color: var(--green);
   text-underline-offset: 4px;
 }
@@ -120,33 +87,34 @@ a:focus-visible,
 button:focus-visible,
 summary:focus-visible,
 input[type="radio"]:focus-visible + label {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--green);
   outline-offset: 3px;
+  border-radius: 3px;
 }
 
 /* ---------- 按鈕 ---------- */
 
 button {
-  min-height: 44px;
-  padding: 8px 18px;
-  border: 2px solid var(--ink);
+  min-height: 40px;
+  padding: 7px 16px;
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: bold;
+  font-family: inherit;
+  font-size: 15px;
   line-height: 1.4;
   cursor: pointer;
 }
 
 button.primary {
-  min-height: 56px;
-  padding: 12px 32px;
+  min-height: 44px;
+  padding: 9px 24px;
   border-color: var(--green);
   background: var(--green);
   color: #fff;
-  font-size: 20px;
+  font-size: 16px;
+  font-weight: bold;
 }
 
 button.text-btn {
@@ -154,9 +122,7 @@ button.text-btn {
   border: 0;
   background: none;
   color: inherit;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: normal;
+  font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -168,35 +134,35 @@ button.text-btn {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 20px;
+  padding-block: 18px;
 }
 
 .site-header h1 {
-  font-size: 20px;
+  font-size: 17px;
 }
 
 .page-nav {
   display: flex;
   flex-shrink: 0;
-  gap: 28px;
+  gap: 24px;
 }
 
 .page-nav a {
   padding: 6px 0 4px;
-  border-bottom: 4px solid transparent;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: bold;
+  border-bottom: 2px solid transparent;
+  font-size: 16px;
   line-height: 1.4;
   text-decoration: none;
+  color: var(--muted);
 }
 
 .page-nav a.is-current {
-  border-bottom-color: #fff;
+  border-bottom-color: var(--green);
+  color: var(--ink);
 }
 
 .site-footer {
-  max-width: 1040px;
+  max-width: 800px;
   margin: 72px auto 0;
   padding-bottom: 32px;
 }
@@ -212,17 +178,13 @@ button.text-btn {
   text-decoration: none;
 }
 
-/* ---------- 測速：文本來源，親像資料夾的分頁 ---------- */
+/* ---------- 測速：文本來源 ---------- */
 
 .source-options {
-  --tab-pad: 24px;
   display: flex;
-  padding-top: 28px;
-}
-
-/* 分頁的字佮下跤的內容對齊 */
-.source-option:first-child {
-  margin-left: calc(var(--tab-pad) * -1);
+  gap: 28px;
+  margin: 20px 0 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .source-option,
@@ -241,29 +203,21 @@ button.text-btn {
 
 .source-option label {
   display: block;
-  padding: 12px var(--tab-pad) 14px;
-  border-radius: var(--radius) var(--radius) 0 0;
-  color: #fff;
-  font-family: var(--font-heading);
-  font-size: clamp(32px, 5.4vw, 52px);
-  font-weight: bold;
-  line-height: 1.25;
+  margin-bottom: -1px;
+  padding: 8px 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .source-option input:checked + label {
-  background: var(--paper);
+  border-bottom-color: var(--green);
   color: var(--ink);
-}
-
-.source-option input:focus-visible + label {
-  outline-offset: -6px;
-}
-
-#randomSettings,
-#customSettings {
-  padding-top: 20px;
+  font-family: var(--font-heading);
+  font-weight: bold;
 }
 
 /* ---------- 測速：設定 ---------- */
@@ -272,24 +226,25 @@ button.text-btn {
   display: grid;
   grid-template-columns: var(--label-col) minmax(0, 1fr);
   align-items: center;
-  min-height: 64px;
-  padding: 7px 0;
+  min-height: 54px;
+  padding: 6px 0;
 }
 
 .row-label {
   color: var(--muted);
+  font-size: 15px;
 }
 
 .row-body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 28px;
+  gap: 6px 20px;
 }
 
 .row-hint {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .row-buttons {
@@ -301,18 +256,16 @@ button.text-btn {
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  gap: 4px 24px;
 }
 
-/* 揀著的：烏字加粗綠線，無底色 */
+/* 揀著的：深色字加綠線，無底色 */
 .choice label {
   display: block;
-  padding: 6px 0 4px;
-  border-bottom: 4px solid transparent;
+  padding: 5px 0 4px;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
-  font-family: var(--font-heading);
-  font-size: 22px;
-  font-weight: bold;
+  font-size: 16px;
   line-height: 1.4;
   cursor: pointer;
 }
@@ -324,24 +277,24 @@ button.text-btn {
 
 .field,
 .prep-input {
-  border: 0;
-  border-bottom: 3px solid var(--ink);
-  border-radius: var(--radius) var(--radius) 0 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
   outline: none;
-  background: var(--field);
+  background: var(--paper);
   color: var(--ink);
   font-family: inherit;
 }
 
 .field {
-  padding: 8px 14px;
-  font-size: 18px;
+  padding: 8px 12px;
+  font-size: 16px;
   line-height: 1.4;
 }
 
-.field:focus {
-  border-bottom-color: var(--green);
-  box-shadow: inset 0 0 0 2px var(--green);
+.field:focus,
+.prep-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green);
 }
 
 .field::placeholder {
@@ -350,9 +303,8 @@ button.text-btn {
 }
 
 .row .field {
-  width: 148px;
-  min-height: 48px;
-  font-size: 20px;
+  width: 120px;
+  min-height: 40px;
 }
 
 .text-pair {
@@ -370,44 +322,32 @@ button.text-btn {
   display: block;
   margin-bottom: 6px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 textarea.field {
   display: block;
   width: 100%;
-  min-height: 200px;
-  padding: 14px 16px;
+  min-height: 180px;
+  padding: 12px 14px;
   line-height: 1.7;
   resize: vertical;
 }
 
-/* 設定閣較長，開始的按鈕攏看會著 */
 .button-group {
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
   display: flex;
-  padding: 16px 0 20px;
-  background: var(--paper);
-}
-
-button.start-btn {
-  flex: 1;
-  min-height: 72px;
-  font-size: 26px;
+  padding: 20px 0 0 var(--label-col);
 }
 
 /* ---------- 文章 ---------- */
 
 #articleSelection {
-  padding-top: 32px;
+  padding-top: 12px;
 }
 
 .article-search .field {
   width: 100%;
-  min-height: 64px;
-  font-size: 22px;
+  min-height: 44px;
 }
 
 .article-filter-info {
@@ -419,9 +359,9 @@ button.start-btn {
 
 .article-intro {
   max-width: 46em;
-  margin: 16px 0 32px;
+  margin: 14px 0 24px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -429,8 +369,8 @@ button.start-btn {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 32px;
-  padding: 28px 0;
-  border-top: 2px solid var(--ink);
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
 }
 
 .article-card > * {
@@ -445,17 +385,13 @@ button.start-btn {
 }
 
 .article-title {
-  font-size: 30px;
+  font-size: 18px;
 }
 
 .article-new-badge {
-  padding: 1px 8px 2px;
-  border-radius: 4px;
-  background: var(--green);
-  color: #fff;
-  font-size: 14px;
+  color: var(--green);
+  font-size: 13px;
   font-weight: bold;
-  line-height: 1.4;
 }
 
 .article-meta {
@@ -463,7 +399,7 @@ button.start-btn {
   flex-wrap: wrap;
   gap: 0 16px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .article-source a {
@@ -475,14 +411,14 @@ button.start-btn {
 }
 
 .article-preview {
-  margin-top: 6px;
-  font-size: 18px;
+  margin-top: 2px;
+  font-size: 16px;
   line-height: 1.7;
 }
 
 .preview-tailo {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .article-tags {
@@ -494,14 +430,12 @@ button.start-btn {
 }
 
 button.article-tag {
-  min-height: 32px;
+  min-height: 28px;
   padding: 2px 0;
   border: 0;
   background: none;
   color: var(--muted);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: normal;
+  font-size: 14px;
 }
 
 button.article-tag::before {
@@ -516,7 +450,7 @@ button.article-tag::before {
 
 .no-articles {
   padding: 40px 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   color: var(--muted);
 }
 
@@ -524,7 +458,7 @@ button.article-tag::before {
 
 .reference-text {
   color: var(--fg);
-  font-size: 32px;
+  font-size: 24px;
   line-height: 1.5;
   /* 避頭點處理 */
   line-break: auto;
@@ -542,7 +476,7 @@ ruby {
 
 rt {
   color: var(--sub);
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1;
   text-align: center;
 }
@@ -620,11 +554,10 @@ ruby.char-mark.punctuation-mark {
   white-space: nowrap;
 }
 
-/* 拍著的字上墨，拍毋著的字鋪底 */
 .char-mark.correct,
 .char-mark.correct rt,
 .char-mark.correct .tone-assist {
-  color: var(--done);
+  color: var(--green);
 }
 
 .char-mark.incorrect,
@@ -641,7 +574,7 @@ ruby.char-mark.punctuation-mark {
 }
 
 .char-mark.current {
-  box-shadow: inset 0 -4px 0 var(--fg);
+  box-shadow: inset 0 -2px 0 var(--green);
 }
 
 /* 用普通空格，換逝的時才袂佇逝頭留空縫 */
@@ -656,7 +589,7 @@ ruby.char-mark.punctuation-mark {
   display: block;
   margin-bottom: 3px;
   color: var(--sub);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.15;
   pointer-events: none;
   user-select: none;
@@ -674,17 +607,17 @@ rt.has-tone-assist {
 .typing-input {
   display: block;
   width: 100%;
-  min-height: 50px;
+  min-height: 46px;
   padding: 6px 0;
   border: 0;
-  border-bottom: 3px solid var(--rule);
+  border-bottom: 2px solid var(--line);
   border-radius: 0;
   outline: none;
   background: transparent;
   color: var(--fg);
-  caret-color: var(--fg);
+  caret-color: var(--green);
   font-family: inherit;
-  font-size: 28px;
+  font-size: 20px;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -692,10 +625,14 @@ rt.has-tone-assist {
   resize: none;
 }
 
+.typing-input:focus {
+  border-bottom-color: var(--green);
+}
+
 .typing-input::placeholder,
 .prep-input::placeholder {
-  color: inherit;
-  opacity: 0.85;
+  color: var(--muted);
+  opacity: 1;
 }
 
 .typing-input:disabled {
@@ -713,8 +650,9 @@ rt.has-tone-assist {
   top: 0;
   z-index: 20;
   margin-inline: calc(var(--bleed) * -1);
-  padding: 12px var(--bleed);
+  padding: 10px var(--bleed);
   background: var(--paper);
+  border-bottom: 1px solid var(--line);
 }
 
 .stats-bar.active {
@@ -725,27 +663,25 @@ rt.has-tone-assist {
 
 /* 聚焦輸入框時瀏覽器自動捲動，避免目前行被固定的統計列遮住 */
 html:has(.stats-bar.active) {
-  scroll-padding-top: 64px;
+  scroll-padding-top: 56px;
 }
 
 .stat-item {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
 }
 
 .stat-label {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .stat-value {
   min-width: 2.2em;
-  font-family: var(--font-heading);
-  font-size: 26px;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
-  font-weight: bold;
-  line-height: 40px;
+  line-height: 28px;
 }
 
 .practice-area {
@@ -758,21 +694,18 @@ html:has(.stats-bar.active) {
 }
 
 .info-section {
-  padding-block: 28px;
+  padding-block: 20px;
 }
 
 .prep-input {
   width: 100%;
-  min-height: 64px;
-  padding: 12px 0;
-  border-bottom-color: var(--rule);
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  font-size: 22px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 16px;
 }
 
 .prep-input:disabled {
+  border-color: var(--line);
   color: var(--muted);
 }
 
@@ -780,7 +713,13 @@ html:has(.stats-bar.active) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 16px;
-  padding-block: 24px 36px;
+  padding-block: 16px 24px;
+}
+
+/* 當咧拍的彼句上清楚 */
+#typingSections:has(.typing-input:focus) .typing-section:not(:focus-within) {
+  --fg: var(--faint);
+  --sub: var(--faint);
 }
 
 .typing-section .reference-text {
@@ -797,7 +736,7 @@ html:has(.stats-bar.active) {
   grid-column: 2;
   grid-row: 1;
   align-self: end;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 .sentence-audio-btn,
@@ -805,20 +744,20 @@ html:has(.stats-bar.active) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--fg);
+  color: var(--sub);
 }
 
 .sentence-audio-btn::before,
 .sentence-dic-btn::before {
   content: "";
-  width: 26px;
-  height: 26px;
+  width: 21px;
+  height: 21px;
   background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
@@ -833,49 +772,37 @@ html:has(.stats-bar.active) {
 }
 
 .sentence-dic-btn {
-  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 5 7 4.5 3.5 4.5V18C7 18 10 18.5 12 20C14 18.5 17 18 20.5 18V4.5C17 4.5 14 5 12 6.5ZM12 6.5V20'/%3E%3C/svg%3E");
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C10 5 7 4.5 3.5 4.5V18C7 18 10 18.5 12 20C14 18.5 17 18 20.5 18V4.5C17 4.5 14 5 12 6.5ZM12 6.5V20'/%3E%3C/svg%3E");
 }
 
 .finish-buttons-container {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding-block: 16px 40px;
+  padding-block: 12px 24px;
 }
 
 .finish-buttons-container button {
-  min-height: 60px;
-  padding-inline: 32px;
-  font-size: 20px;
+  min-height: 44px;
+  padding-inline: 24px;
+  font-size: 16px;
 }
 
 /* ---------- 測速：成績 ---------- */
 
 /* 練習中先占住約一畫面，最後一題才捲得到可視區上緣 */
 .result-section.is-reserved {
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 56px);
   visibility: hidden;
 }
 
 .result-section:not(.is-reserved) {
-  padding-block: 32px 16px;
+  padding-block: 24px 8px;
 }
 
 /* 按鈕囥佇成績下跤 */
 .practice-area:has(.result-section:not(.is-reserved)) .finish-buttons-container {
   order: 1;
-}
-
-.practice-area:has(.result-section:not(.is-reserved)) .finish-buttons-container button {
-  border-color: #fff;
-  color: #fff;
-}
-
-.practice-area:has(.result-section:not(.is-reserved)) .finish-buttons-container .primary,
-.practice-page .practice-next-btn {
-  border-color: #fff;
-  background: #fff;
-  color: var(--ink);
 }
 
 /* 成績已經寫詳細矣，頂懸的統計列就免閣顯示 */
@@ -888,26 +815,27 @@ html:has(.result-section:not(.is-reserved)) {
 }
 
 .result-section h2 {
-  font-size: 24px;
+  font-size: 18px;
 }
 
 .speed-main {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 20px;
-  margin: 4px 0 24px -0.04em;
+  gap: 8px;
+  margin: 8px 0 20px;
+  color: var(--green);
   font-family: var(--font-heading);
-  font-size: clamp(104px, 25vw, 280px);
+  font-size: 36px;
   font-variant-numeric: tabular-nums;
   font-weight: bold;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .speed-unit {
-  font-size: 28px;
-  letter-spacing: 0;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: normal;
 }
 
 .result-grid {
@@ -918,28 +846,24 @@ html:has(.result-section:not(.is-reserved)) {
 }
 
 .result-item dt {
-  font-size: 16px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .result-item dd {
-  font-family: var(--font-heading);
-  font-size: 30px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
-  font-weight: bold;
   line-height: 1.4;
 }
 
 .result-item dd.is-error {
-  width: fit-content;
-  padding: 0 10px;
-  border-radius: 4px;
-  background: #fff;
   color: var(--bad);
 }
 
 .seed-info {
   margin-top: 20px;
-  font-size: 16px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .seed-info code {
@@ -954,10 +878,12 @@ html:has(.result-section:not(.is-reserved)) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
-  font-size: 16px;
+  min-height: 44px;
+  font-size: 15px;
   list-style: none;
   cursor: pointer;
+  color: var(--muted);
+  border-block: 1px solid var(--line);
 }
 
 .settings summary::-webkit-details-marker {
@@ -969,41 +895,42 @@ html:has(.result-section:not(.is-reserved)) {
   flex-shrink: 0;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 15px;
+  color: var(--ink);
 }
 
 .settings-toggle::after {
   content: "";
-  width: 9px;
-  height: 9px;
-  margin: -5px 2px 0 0;
-  border-right: 3px solid currentColor;
-  border-bottom: 3px solid currentColor;
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
 }
 
 .settings[open] .settings-toggle::after {
-  margin-top: 5px;
+  margin-top: 4px;
   transform: rotate(225deg);
 }
 
 .practice-settings-body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 20px;
+  gap: 14px 16px;
   padding-top: 16px;
 }
 
 .practice-field-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 16px;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .practice-settings-actions {
-  padding-top: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0 10px;
 }
 
 .select-native {
@@ -1016,18 +943,18 @@ html:has(.result-section:not(.is-reserved)) {
 
 button.select-menu-button {
   width: 100%;
-  min-height: 52px;
-  padding: 8px 40px 8px 16px;
-  border-color: #fff;
+  min-height: 42px;
+  padding: 7px 36px 7px 12px;
+  border-color: var(--edge);
   background: #fff
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5l4-4' fill='none' stroke='%230f1613' stroke-width='2'/%3E%3C/svg%3E")
-    no-repeat right 14px center / 14px 14px;
-  font-size: 18px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5l4-4' fill='none' stroke='%235f6b66' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 12px 12px;
+  font-size: 16px;
   text-align: left;
 }
 
 .select-menu.is-open .select-menu-button {
-  border-color: var(--ink);
+  border-color: var(--green);
 }
 
 .select-menu-list {
@@ -1038,58 +965,56 @@ button.select-menu-button {
   z-index: 30;
   max-height: min(340px, 50vh);
   overflow-y: auto;
-  border: 2px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   outline: none;
   background: #fff;
   color: var(--ink);
   list-style: none;
+  box-shadow: 0 6px 20px rgb(38 48 44 / 0.12);
 }
 
 .select-menu-option {
-  padding: 10px 14px;
-  font-size: 18px;
+  padding: 8px 12px;
+  font-size: 16px;
   line-height: 1.4;
   cursor: pointer;
 }
 
 .select-menu-option[aria-selected="true"] {
-  background: var(--green);
-  color: #fff;
+  color: var(--green);
+  font-weight: bold;
 }
 
 .select-menu-option.is-active {
-  background: var(--ink);
-  color: #fff;
+  background: var(--field);
 }
 
 /* ---------- 練習頁：題目 ---------- */
 
 .practice-page .practice-area {
-  padding-top: 20px;
+  padding-top: 28px;
 }
 
 .practice-page .reference-text {
-  font-size: 46px;
-  line-height: 1.4;
+  font-size: 28px;
 }
 
 .practice-page rt {
-  font-size: 22px;
+  font-size: 16px;
 }
 
 .practice-page .tone-assist {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .practice-page .typing-input {
-  margin-top: 8px;
-  font-size: 34px;
-  line-height: 1.5;
+  margin-top: 4px;
+  font-size: 22px;
 }
 
 .practice-page .typing-input::placeholder {
-  font-size: 20px;
+  font-size: 16px;
 }
 
 /* 先留位，拍了出現成績的時，下跤的按鍵才袂振動 */
@@ -1099,18 +1024,17 @@ button.select-menu-button {
   align-items: center;
   justify-content: space-between;
   gap: 4px 24px;
-  min-height: 60px;
+  min-height: 56px;
   padding: 8px 0;
-  font-size: 18px;
+  font-size: 15px;
 }
 
 .practice-next kbd {
-  padding: 1px 9px 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--edge);
   border-radius: 4px;
-  background: #fff;
-  color: var(--ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .practice-next-btn {
@@ -1120,18 +1044,17 @@ button.select-menu-button {
 /* ---------- 練習頁：鍵盤 ---------- */
 
 .key-panel {
-  padding-top: 20px;
+  padding-top: 12px;
 }
 
 .key-panel-note {
   margin-bottom: 10px;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 15px;
+  color: var(--muted);
 }
 
 .key-tiles {
-  --gap: 6px;
+  --gap: 5px;
   display: flex;
   flex-wrap: wrap;
   gap: var(--gap);
@@ -1141,6 +1064,7 @@ button.select-menu-button {
   flex-direction: column;
   flex-wrap: nowrap;
   container-type: inline-size;
+  max-width: 620px;
 }
 
 .key-row {
@@ -1153,36 +1077,30 @@ button.select-menu-button {
 .key-row > span {
   flex: 0 0 var(--key);
   min-width: 0;
-  height: 52px;
+  height: 40px;
   padding: 0;
 }
 
-/* 每一齒親像量表：綠色對下跤向頂懸滇，滇就是到目標速度 */
+/* 齒下跤的綠線是速度，規條滇就是到目標速度 */
 .key-tile {
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
-  height: 48px;
-  padding: 0 10px;
-  border: 2px solid var(--ink);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-heading);
-  font-size: 22px;
-  font-weight: bold;
+  font-size: 16px;
   line-height: 1;
   cursor: default;
 }
 
 .key-tile.has-speed {
-  background: linear-gradient(to top, var(--green) var(--key-mix), var(--paper) var(--key-mix));
-}
-
-.key-tile[data-mix="100%"].has-speed {
-  background: var(--green);
-  color: #fff;
+  background: linear-gradient(var(--green), var(--green)) left bottom / var(--key-mix) 4px no-repeat var(--paper);
 }
 
 .key-tile.is-idle {
@@ -1198,132 +1116,77 @@ button.select-menu-button {
 
 /* 這个輸入法用袂著的齒 */
 .key-slot {
-  border: 2px solid var(--field);
+  border: 1px solid var(--field);
   border-radius: var(--radius);
 }
 
 .key-tile.is-focus {
-  box-shadow: 0 0 0 3px var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
 }
 
 .key-tooltip {
   position: fixed;
   z-index: 40;
   max-width: 220px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--ink);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.45;
   pointer-events: none;
 }
 
 .key-tooltip-unit {
-  font-size: 14px;
-  font-weight: normal;
+  font-size: 13px;
 }
 
 .key-tooltip-speed {
-  font-size: 24px;
-  font-weight: bold;
+  font-size: 18px;
   line-height: 1.3;
   white-space: nowrap;
 }
 
 .key-tooltip-speed.is-empty {
-  font-size: 15px;
-  font-weight: normal;
+  font-size: 14px;
   white-space: normal;
 }
 
-/* ---------- 滑鼠停佇頂懸：按鈕變烏，選項浮出一條線 ---------- */
+/* ---------- 滑鼠停佇頂懸 ---------- */
 
 @media (hover: hover) {
-  button:not(.select-menu-button):hover,
-  button.primary:hover,
-  .practice-page .practice-next-btn:hover,
-  .practice-area:has(.result-section:not(.is-reserved)) .finish-buttons-container button:hover {
-    border-color: var(--ink);
-    background: var(--ink);
+  button:hover,
+  .select-menu-button:hover {
+    border-color: var(--green);
+    color: var(--green-dark);
+  }
+
+  button.primary:hover {
+    border-color: var(--green-dark);
+    background: var(--green-dark);
     color: #fff;
   }
 
-  button.text-btn:hover,
-  button.article-tag:hover {
-    background: none;
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-thickness: 3px;
-    text-underline-offset: 4px;
-  }
-
-  button.article-tag:hover {
+  button.select-menu-button:hover,
+  .page-nav a:hover,
+  .source-option label:hover,
+  .choice label:hover {
     color: var(--ink);
   }
 
-  button.sentence-audio-btn:hover,
-  button.sentence-dic-btn:hover {
-    background: var(--ink);
-  }
-
-  .select-menu-button:hover {
-    border-color: var(--ink);
-  }
-
-  .page-nav a:not(.is-current):hover,
-  .settings summary:hover .settings-toggle {
-    color: var(--ink);
-  }
-
-  .source-option input:not(:checked) + label:hover {
-    box-shadow: inset 0 -8px 0 #fff;
-  }
-
+  .source-option input:not(:checked) + label:hover,
   .choice input:not(:checked) + label:hover {
-    border-bottom-color: var(--line);
-    color: var(--ink);
+    border-bottom-color: var(--edge);
   }
 
-  .footer-link a:hover {
-    color: var(--ink);
+  button.article-tag:hover {
     text-decoration: underline;
-  }
-}
-
-/* 畫面較低的時，題目佮鍵盤猶原做伙看會著 */
-@media (max-height: 760px) and (min-width: 769px) {
-  .practice-page .site-header {
-    padding-block: 10px;
+    text-underline-offset: 3px;
   }
 
-  .practice-page .practice-area {
-    padding-top: 8px;
-  }
-
-  .practice-page .reference-text {
-    font-size: 36px;
-  }
-
-  .practice-page .typing-input {
-    margin-top: 0;
-    font-size: 28px;
-  }
-
-  .key-panel {
-    padding-top: 14px;
-  }
-
-  .key-tiles {
-    --gap: 5px;
-  }
-
-  .key-row > span {
-    height: 42px;
-  }
-
-  .key-tile {
-    font-size: 19px;
+  .settings summary:hover .settings-toggle,
+  .footer-link a:hover {
+    color: var(--green-dark);
   }
 }
 
@@ -1335,55 +1198,35 @@ button.select-menu-button {
     --label-col: 92px;
   }
 
-  body {
-    font-size: 16px;
-  }
-
   .site-header {
-    padding-block: 12px;
-  }
-
-  .site-header h1 {
-    font-size: 17px;
+    padding-block: 10px;
   }
 
   .page-nav {
     gap: 20px;
   }
 
-  .page-nav a {
-    font-size: 17px;
+  .prep-input {
+    padding-inline: 8px;
+    text-overflow: ellipsis;
   }
 
   .source-options {
-    --tab-pad: 16px;
-    padding-top: 16px;
+    gap: 22px;
+    margin-top: 8px;
   }
 
   .source-option label {
-    padding-block: 10px;
-    font-size: clamp(18px, 5.6vw, 36px);
-  }
-
-  #randomSettings,
-  #customSettings {
-    padding-top: 12px;
-  }
-
-  .row-label {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .choices {
     gap: 4px 20px;
   }
 
-  .choice label {
-    font-size: 19px;
-  }
-
   .text-pair {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   textarea.field {
@@ -1391,30 +1234,16 @@ button.select-menu-button {
   }
 
   .button-group {
-    padding: 12px 0 16px;
+    padding-left: 0;
   }
 
-  button.start-btn {
-    min-height: 60px;
-    font-size: 22px;
-  }
-
-  #articleSelection {
-    padding-top: 20px;
-  }
-
-  .article-search .field {
-    min-height: 56px;
-    font-size: 18px;
+  .start-btn,
+  .finish-buttons-container button {
+    flex: 1 1 auto;
   }
 
   .article-card {
     grid-template-columns: minmax(0, 1fr);
-    padding: 22px 0;
-  }
-
-  .article-title {
-    font-size: 25px;
   }
 
   .article-select-btn {
@@ -1424,7 +1253,7 @@ button.select-menu-button {
   }
 
   .reference-text {
-    font-size: 25px;
+    font-size: 22px;
   }
 
   ruby {
@@ -1432,20 +1261,20 @@ button.select-menu-button {
   }
 
   rt {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .tone-assist {
-    font-size: 13px;
+    font-size: 12px;
   }
 
   .typing-input {
-    font-size: 21px;
+    font-size: 19px;
   }
 
   .typing-section {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 18px 12px;
+    padding-block: 14px 8px;
   }
 
   /* 圖示囥佇線下跤，題目才有規逝的闊度 */
@@ -1455,14 +1284,6 @@ button.select-menu-button {
     justify-self: end;
     margin-right: -9px;
     padding: 4px 0 0;
-  }
-
-  .info-section {
-    padding-block: 16px;
-  }
-
-  .prep-input {
-    font-size: 16px;
   }
 
   .stats-bar {
@@ -1476,36 +1297,22 @@ button.select-menu-button {
   }
 
   .stat-label {
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.3;
   }
 
   .stat-value {
     min-width: 0;
-    font-size: 21px;
     line-height: 1.4;
-  }
-
-  .finish-buttons-container button {
-    flex: 1 1 auto;
-    padding-inline: 16px;
-  }
-
-  .speed-unit {
-    font-size: 22px;
   }
 
   .result-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .result-item dd {
-    font-size: 25px;
-  }
-
   .settings summary {
-    padding: 6px 0;
-    font-size: 15px;
+    padding: 8px 0;
+    font-size: 14px;
     line-height: 1.5;
   }
 
@@ -1515,32 +1322,24 @@ button.select-menu-button {
   }
 
   .practice-page .practice-area {
-    padding-top: 20px;
+    padding-top: 18px;
   }
 
   .practice-page .reference-text {
-    font-size: 31px;
+    font-size: 24px;
   }
 
   .practice-page rt {
-    font-size: 18px;
-  }
-
-  .practice-page .tone-assist {
     font-size: 15px;
   }
 
   .practice-page .typing-input {
-    font-size: 25px;
-  }
-
-  .practice-page .typing-input::placeholder {
-    font-size: 17px;
+    font-size: 20px;
   }
 
   .lesson-status {
-    min-height: 118px;
     align-content: start;
+    min-height: 96px;
   }
 
   .practice-next {
@@ -1550,18 +1349,9 @@ button.select-menu-button {
   .practice-next-btn {
     display: block;
     width: 100%;
-    margin-top: 10px;
   }
 
   .key-tiles {
     --gap: 4px;
-  }
-
-  .key-tile {
-    font-size: 18px;
-  }
-
-  .key-row > span {
-    height: 46px;
   }
 }
