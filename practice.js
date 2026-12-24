@@ -677,7 +677,7 @@
     const names = practiceNames();
     const unlocked = effectiveUnlocked(current, saved);
     const focus = state.focus
-      ? ` <span class="focus-item">專注練 <kbd>${escapeHtml(state.focus)}</kbd></span>`
+      ? ` <span class="focus-item">練習拍 <kbd>${escapeHtml(state.focus)}</kbd></span>`
       : "";
     els.summary.innerHTML =
       spacedItemsHtml([
