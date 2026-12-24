@@ -63,7 +63,7 @@
       例如：將 v=1.0.0 改為 v=1.0.1，即可強制瀏覽器重新載入所有資源
     -->
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.4.0" rel="stylesheet" />
+    <link href="./style.css?v=1.4.1" rel="stylesheet" />
   </head>
   <body>
     <div class="container">
@@ -370,7 +370,7 @@
                   <label for="romanAssistTelex">Telex</label>
                 </div>
               </div>
-              <p class="row-hint">佇羅馬字頂懸顯示輸入碼</p>
+              <p class="row-hint choices-hint">佇羅馬字頂懸顯示輸入碼</p>
             </div>
           </div>
         </div>
@@ -1041,6 +1041,26 @@
         return [...sortedNewArticles, ...shuffledOtherArticles];
       }
 
+      // 文章全文：漢羅對應的逐行對照，單一文本保留原本的換行
+      function articleFullTextHtml(article) {
+        if (article.type !== "mapped") {
+          return escapeHtml(article.content.trim());
+        }
+        const tailoLines = article.tailo.trim().split("\n");
+        return article.hanji
+          .trim()
+          .split("\n")
+          .map(
+            (line, index) => `<div class="article-line">
+              <div class="preview-hanji">${escapeHtml(line.trim())}</div>
+              <div class="preview-tailo">${escapeHtml(
+                (tailoLines[index] || "").trim(),
+              )}</div>
+            </div>`,
+          )
+          .join("");
+      }
+
       // 顯示文章列表
       function displayArticleList() {
         const articleList = document.getElementById("articleList");
@@ -1152,8 +1172,16 @@
               </div>
             </div>
             <div class="article-tags">${tagsHtml}</div>
-            ${previewHtml}
-            <button class="article-select-btn" data-article-id="${
+            <div class="article-body">
+              ${previewHtml}
+              <div class="article-full${
+                article.type === "mapped" ? "" : " is-plain"
+              }" id="articleFull${article.id}" hidden></div>
+              <button type="button" class="text-btn article-toggle" aria-expanded="false" aria-controls="articleFull${
+                article.id
+              }">展開全文</button>
+            </div>
+            <button type="button" class="article-select-btn" data-article-id="${
               article.id
             }">練習這篇文章</button>
           `;
@@ -1164,6 +1192,25 @@
           const selectBtn = articleCard.querySelector(".article-select-btn");
           selectBtn.addEventListener("click", () => {
             selectArticle(article.id);
+          });
+
+          // 展開、收起全文（第一次展開才產生內容）
+          const previewEl = articleCard.querySelector(".article-preview");
+          const fullEl = articleCard.querySelector(".article-full");
+          const toggleBtn = articleCard.querySelector(".article-toggle");
+          toggleBtn.addEventListener("click", () => {
+            const willExpand = fullEl.hidden;
+            if (willExpand && !fullEl.innerHTML) {
+              fullEl.innerHTML = articleFullTextHtml(article);
+            }
+            fullEl.hidden = !willExpand;
+            previewEl.hidden = willExpand;
+            toggleBtn.textContent = willExpand ? "收起來" : "展開全文";
+            toggleBtn.setAttribute("aria-expanded", String(willExpand));
+            // 收起長文章後，回到這篇的開頭
+            if (!willExpand && articleCard.getBoundingClientRect().top < 0) {
+              articleCard.scrollIntoView({ block: "start" });
+            }
           });
 
           // 綁定標籤點擊事件

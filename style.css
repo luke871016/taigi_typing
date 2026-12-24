@@ -247,6 +247,16 @@ button.text-btn {
   font-size: 14px;
 }
 
+/* 說明家己一逝，才袂看做是另外一个選項 */
+.choices-hint {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.row:has(.choices-hint) {
+  align-items: first baseline;
+}
+
 .row-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -421,6 +431,31 @@ textarea.field {
   font-size: 14px;
 }
 
+/* 全文 */
+.article-full {
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.article-full.is-plain {
+  white-space: pre-line;
+}
+
+.article-line {
+  min-height: 0.8em;
+}
+
+.article-line + .article-line {
+  margin-top: 8px;
+}
+
+button.article-toggle {
+  min-height: 32px;
+  color: var(--muted);
+}
+
 .article-tags {
   display: flex;
   flex-wrap: wrap;
@@ -444,7 +479,10 @@ button.article-tag::before {
 
 .article-select-btn {
   grid-column: 2;
-  grid-row: 1;
+  /* 讀長文章的時，鈕仔會綴咧行 */
+  grid-row: 1 / span 3;
+  position: sticky;
+  top: 16px;
   align-self: start;
 }
 
@@ -1000,8 +1038,18 @@ button.select-menu-button {
   font-size: 28px;
 }
 
-.practice-page rt {
-  font-size: 16px;
+/* 漢字筆劃較密，佮測速頁仝大細就有夠 */
+.practice-page .reference-text.is-hanji {
+  font-size: 24px;
+}
+
+/* 詞佮詞分予開，才看會出一个詞到佗位 */
+.practice-page .is-hanji ruby {
+  margin: 3px 14px 3px 0;
+}
+
+.practice-page .is-hanji rt {
+  font-size: 15px;
 }
 
 .practice-page .tone-assist {
@@ -1253,6 +1301,7 @@ button.select-menu-button {
   .article-select-btn {
     grid-column: 1;
     grid-row: 4;
+    position: static;
     justify-self: start;
   }
 
@@ -1333,8 +1382,12 @@ button.select-menu-button {
     font-size: 24px;
   }
 
-  .practice-page rt {
-    font-size: 15px;
+  .practice-page .reference-text.is-hanji {
+    font-size: 22px;
+  }
+
+  .practice-page .is-hanji rt {
+    font-size: 14px;
   }
 
   .practice-page .typing-input {

@@ -722,6 +722,7 @@
       }
     });
     els.line.innerHTML = fragments.join("");
+    els.line.classList.toggle("is-hanji", mode === "hanji");
     state.lesson = {
       words,
       mode,
