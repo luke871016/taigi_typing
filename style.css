@@ -1211,6 +1211,10 @@ button.select-menu-button {
     text-overflow: ellipsis;
   }
 
+  .prep-input::placeholder {
+    font-size: 14px;
+  }
+
   .source-options {
     gap: 22px;
     margin-top: 8px;
