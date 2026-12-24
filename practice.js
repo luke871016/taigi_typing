@@ -285,7 +285,6 @@
       system: system() === "poj" ? "白話字" : "台羅",
       method: method() === "slide" ? "滑台語" : method() === "telex" ? "Telex" : "數字調",
       input: inputMode() === "roman" ? "拍羅馬字" : "拍漢字",
-      mode: practiceMode() === "all" ? "練習全部" : "逐條解鎖",
     };
   }
 
@@ -673,10 +672,8 @@
     const names = practiceNames();
     const unlocked = effectiveUnlocked(current, saved);
     els.summary.innerHTML = spacedItemsHtml([
-      names.system,
       names.method,
-      names.input,
-      names.mode,
+      inputMode() === "hanji" ? "拍漢字" : `拍${names.system}`,
       `目標 ${target()} 齒/分`,
     ]);
     els.note.textContent = isSlide()
