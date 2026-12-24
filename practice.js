@@ -31,6 +31,13 @@
   // 羅馬字的音節袂用這寡字母收尾，看著就是已經拍落去的調號
   const TONE_CODE_END_RE = /[0-9xvydwq]$/;
   const KEY_RE = /[a-z0-9]/;
+  // [逐逝的齒, 向正爿徙幾齒闊]
+  const KEYBOARD_ROWS = [
+    ["1234567890", 0],
+    ["qwertyuiop", 0.4],
+    ["asdfghjkl", 0.65],
+    ["zxcvbnm", 1.15],
+  ];
   const CODE_RE = /^[a-z0-9][a-z0-9 -]*$/;
   const TAILO_INITIALS = ["tsh", "ts", "ph", "th", "kh", "ng", "p", "b", "m", "t", "n", "l", "k", "g", "h", "s", "j"];
   const POJ_INITIALS = ["chh", "ch", "ph", "th", "kh", "ng", "p", "b", "m", "t", "n", "l", "k", "g", "h", "s", "j"];
@@ -518,6 +525,31 @@
     return picked;
   }
 
+  // 照實際的鍵盤排，拍字的時對位較緊；滑台語的聲韻毋是單齒，照解鎖順序排就好。
+  function keyboardSlots(current) {
+    const keyboard = !isSlide();
+    els.keyTiles.classList.toggle("is-keyboard", keyboard);
+    if (!keyboard) return null;
+    const slots = new Map();
+    const used = new Set(current.order.map(({ key }) => key));
+    for (const [keys, shift] of KEYBOARD_ROWS) {
+      if (![...keys].some((key) => used.has(key))) continue;
+      const row = document.createElement("div");
+      row.className = "key-row";
+      row.setAttribute("role", "presentation");
+      row.style.setProperty("--shift", shift);
+      for (const key of keys) {
+        const slot = document.createElement("span");
+        slot.className = "key-slot";
+        slot.setAttribute("aria-hidden", "true");
+        slots.set(key, slot);
+        row.appendChild(slot);
+      }
+      els.keyTiles.appendChild(row);
+    }
+    return slots;
+  }
+
   function renderKeys() {
     const current = combo();
     const saved = progress();
@@ -525,6 +557,7 @@
     const practicable = practicableKeys(lessonPool(current, unlocked));
     const focus = focusKey(current, saved, practicable);
     els.keyTiles.replaceChildren();
+    const slots = keyboardSlots(current);
     current.order.forEach(({ key }, index) => {
       const tile = document.createElement("span");
       const stat = saved.keys[key];
@@ -560,7 +593,9 @@
       if (tile.dataset.status) label.push(tile.dataset.status);
       tile.setAttribute("aria-label", label.join("，"));
       if (key === focus) tile.classList.add("is-focus");
-      els.keyTiles.appendChild(tile);
+      const slot = slots && slots.get(key);
+      if (slot) slot.replaceWith(tile);
+      else els.keyTiles.appendChild(tile);
     });
     const hovered = els.keyTiles.querySelector(".key-tile:hover");
     if (hovered) showKeyTip(hovered);
