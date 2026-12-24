@@ -662,12 +662,23 @@
     tip.style.top = `${Math.round(top)}px`;
   }
 
+  // 逐項家己一个 span，項目之間用 CSS 的間距隔開（空白是留予讀屏軟體的）
+  function spacedItemsHtml(items) {
+    return items.map((item) => `<span>${escapeHtml(item)}</span>`).join(" ");
+  }
+
   function updateSummary() {
     const current = combo();
     const saved = progress();
     const names = practiceNames();
     const unlocked = effectiveUnlocked(current, saved);
-    els.summary.textContent = `${names.system}｜${names.method}｜${names.input}｜${names.mode}｜目標 ${target()} 齒/分`;
+    els.summary.innerHTML = spacedItemsHtml([
+      names.system,
+      names.method,
+      names.input,
+      names.mode,
+      `目標 ${target()} 齒/分`,
+    ]);
     els.note.textContent = isSlide()
       ? `已經解鎖 ${unlocked} / ${current.order.length} 个聲韻`
       : `已經解鎖 ${unlocked} / ${current.order.length} 齒`;
@@ -928,9 +939,9 @@
       `${perMinute(correctSyllables).toFixed(1)} 音節/分`,
       `${formatElapsed(elapsed)} 拍完`,
     ];
+    if (opened.length > 0) parts.push(`過關，解鎖「${opened.join("」「")}」`);
     els.banner.hidden = false;
-    els.banner.textContent =
-      parts.join(" · ") + (opened.length > 0 ? `。過關，解鎖「${opened.join("」「")}」。` : "");
+    els.banner.innerHTML = spacedItemsHtml(parts);
 
     state.finished = true;
     els.input.readOnly = true;

@@ -911,6 +911,13 @@ html:has(.result-section:not(.is-reserved)) {
 
 /* ---------- 練習頁：設定 ---------- */
 
+/* 項目之間干焦用間距隔開，無用符號 */
+.spaced-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
 .settings summary {
   display: flex;
   align-items: center;
@@ -1361,6 +1368,10 @@ button.select-menu-button {
 
   .result-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .spaced-items {
+    column-gap: 14px;
   }
 
   .settings summary {
