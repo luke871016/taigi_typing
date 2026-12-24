@@ -230,6 +230,7 @@
     startedAt: null,
     finished: false,
     composing: false,
+    customEdit: "unlock",
   };
 
   const els = {
@@ -245,6 +246,12 @@
     targetDown: document.getElementById("targetDown"),
     targetUp: document.getElementById("targetUp"),
     keyTiles: document.getElementById("keyTiles"),
+    customKeys: document.getElementById("customKeys"),
+    customUnlockBtn: document.getElementById("customUnlockBtn"),
+    customFocusBtn: document.getElementById("customFocusBtn"),
+    customAllBtn: document.getElementById("customAllBtn"),
+    customNoneBtn: document.getElementById("customNoneBtn"),
+    customClearFocusBtn: document.getElementById("customClearFocusBtn"),
     line: document.getElementById("lessonLine"),
     input: document.getElementById("lessonInput"),
     banner: document.getElementById("lessonBanner"),
@@ -281,7 +288,16 @@
   }
 
   function practiceMode() {
-    return els.modeSelect.value === "all" ? "all" : "unlock";
+    const value = els.modeSelect.value;
+    return value === "all" || value === "custom" ? value : "unlock";
+  }
+
+  function isCustom() {
+    return practiceMode() === "custom";
+  }
+
+  function comboId() {
+    return `${system()}-${method()}`;
   }
 
   function practiceNames() {
@@ -292,9 +308,44 @@
     };
   }
 
-  /** 練習全部直接用全部項目；逐條解鎖才讀進度裡的解鎖數。 */
-  function effectiveUnlocked(current, saved) {
-    return practiceMode() === "all" ? current.order.length : saved.unlocked;
+  function allComboKeys(current) {
+    return current.order.map(({ key }) => key);
+  }
+
+  /** 自訂模式的解鎖佮專注，照羅馬字佮輸入法分開記。頭一擺預設全部打開、無設專注。 */
+  function customConfig(current = combo()) {
+    const allowed = new Set(allComboKeys(current));
+    const saved = state.settings.custom && state.settings.custom[comboId()];
+    const unlocked = new Set(
+      Array.isArray(saved?.unlocked) ? saved.unlocked.filter((key) => allowed.has(key)) : [...allowed],
+    );
+    const savedFocus = Array.isArray(saved?.focus)
+      ? saved.focus.filter((key) => unlocked.has(key))
+      : [];
+    const focus = new Set(savedFocus.length > 0 ? [savedFocus[0]] : []);
+    return { unlocked, focus };
+  }
+
+  function writeCustomConfig(unlocked, focus) {
+    if (!state.settings.custom || typeof state.settings.custom !== "object") {
+      state.settings.custom = {};
+    }
+    state.settings.custom[comboId()] = {
+      unlocked: [...unlocked],
+      focus: [...focus].filter((key) => unlocked.has(key)),
+    };
+    saveSettings();
+  }
+
+  /** 這馬實際打開的練習鍵。自訂讀家己揀的；練習全部打開全部；逐條解鎖讀進度。 */
+  function unlockedKeySet(current, saved) {
+    if (practiceMode() === "all") return new Set(allComboKeys(current));
+    if (practiceMode() === "custom") return customConfig(current).unlocked;
+    return new Set(current.order.slice(0, saved.unlocked).map(({ key }) => key));
+  }
+
+  function unlockedCount(current, saved) {
+    return unlockedKeySet(current, saved).size;
   }
 
   function showHint() {
@@ -350,6 +401,7 @@
   }
 
   function saveSettings() {
+    const custom = state.settings.custom;
     state.settings = {
       system: system(),
       method: method(),
@@ -358,6 +410,7 @@
       hint: showHint() ? "code" : "none",
       target: target(),
     };
+    if (custom && typeof custom === "object") state.settings.custom = custom;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
   }
 
@@ -400,12 +453,16 @@
     stat.miss += 1;
   }
 
+  function wordUnlocked(word, unlocked) {
+    return word.keys.every((key) => unlocked.has(key));
+  }
+
   function lessonPool(current, unlocked) {
-    return current.words.filter((word) => word.maxRank < unlocked);
+    return current.words.filter((word) => wordUnlocked(word, unlocked));
   }
 
   function rarePool(current, unlocked) {
-    return (current.rareWords || []).filter((word) => word.maxRank < unlocked);
+    return (current.rareWords || []).filter((word) => wordUnlocked(word, unlocked));
   }
 
   function practicableKeys(pool) {
@@ -414,14 +471,15 @@
     return keys;
   }
 
-  /** 所有練會著的鍵攏到目標速度，就開下一个鍵。練習全部無閣解鎖。 */
+  /** 所有練會著的鍵攏到目標速度，就開下一个鍵。練習全部佮自訂無閣自動解鎖。 */
   function unlockReadyKeys() {
-    if (practiceMode() === "all") return [];
+    if (practiceMode() !== "unlock") return [];
     const current = combo();
     const saved = progress();
     const opened = [];
     while (saved.unlocked < current.order.length) {
-      const practicable = practicableKeys(lessonPool(current, saved.unlocked));
+      const unlocked = unlockedKeySet(current, saved);
+      const practicable = practicableKeys(lessonPool(current, unlocked));
       const ready = current.order
         .slice(0, saved.unlocked)
         .every(({ key }) => !practicable.has(key) || reachedTarget(saved.keys[key]));
@@ -434,11 +492,20 @@
 
   function rankedPracticeKeys(current, saved, practicable) {
     // 分數仝款時留佇頻率順序較頭前的項目，例如滑台語先練 k。
-    return current.order
-      .slice(0, effectiveUnlocked(current, saved))
+    const unlocked = unlockedKeySet(current, saved);
+    const keys = current.order
       .map(({ key }) => key)
-      .filter((key) => practicable.has(key))
-      .sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
+      .filter((key) => unlocked.has(key) && practicable.has(key));
+    if (isCustom()) {
+      const focus = customConfig(current).focus;
+      // 無設專注就是純隨機，毋免照速度排。
+      if (focus.size === 0) return [];
+      const focused = keys.filter((key) => focus.has(key));
+      // 專注的鍵若這馬組袂出詞，就退回佇已解鎖的鍵裡隨機。
+      if (focused.length === 0) return [];
+      return focused.sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
+    }
+    return keys.sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
   }
 
   // 歌詞詞頻差很多。用 log(1+freq) 才會優先高頻，又無予「的、你、我」佔滿每一列。
@@ -549,30 +616,59 @@
     return slots;
   }
 
+  function syncCustomPanel() {
+    const custom = isCustom();
+    els.customKeys.hidden = !custom;
+    if (!custom) return;
+    const unlocking = state.customEdit !== "focus";
+    els.customUnlockBtn.setAttribute("aria-pressed", String(unlocking));
+    els.customFocusBtn.setAttribute("aria-pressed", String(!unlocking));
+    const focusCount = customConfig().focus.size;
+    els.customClearFocusBtn.hidden = focusCount === 0;
+  }
+
   function renderKeys() {
     const current = combo();
     const saved = progress();
-    const unlocked = effectiveUnlocked(current, saved);
+    const unlocked = unlockedKeySet(current, saved);
+    const chosen = isCustom() ? customConfig(current).focus : new Set();
     const practicable = practicableKeys(lessonPool(current, unlocked));
+    const custom = isCustom();
     els.keyTiles.replaceChildren();
     const slots = keyboardSlots(current);
-    current.order.forEach(({ key }, index) => {
+    current.order.forEach(({ key }) => {
       const tile = document.createElement("span");
       const stat = saved.keys[key];
-      const locked = index >= unlocked;
+      const locked = !unlocked.has(key);
       const idle = !locked && !practicable.has(key);
       const measured = !locked && stat && stat.n > 0;
       tile.className = "key-tile";
       if (key.length > 1) tile.classList.add("is-wide");
       tile.textContent = key;
       tile.dataset.key = key;
-      tile.setAttribute("role", "listitem");
+      tile.setAttribute("role", custom ? "button" : "listitem");
+      if (custom) {
+        tile.classList.add("is-editable");
+        tile.tabIndex = 0;
+        tile.setAttribute(
+          "aria-pressed",
+          String(state.customEdit === "focus" ? chosen.has(key) : !locked),
+        );
+      }
       if (locked) {
         tile.classList.add("is-locked");
-        tile.dataset.status = "猶未開";
+        tile.dataset.status = custom ? "猶未開，點一下打開" : "猶未開";
       } else if (idle) {
         tile.classList.add("is-idle");
-        tile.dataset.status = "等後壁的齒攏開了才有詞通練";
+        tile.dataset.status = custom
+          ? "這馬打開的鍵組袂出詞"
+          : "等後壁的齒攏開了才有詞通練";
+      }
+      if (chosen.has(key)) {
+        tile.classList.add("is-chosen");
+        tile.dataset.status = tile.dataset.status
+          ? `${tile.dataset.status}，專注練習`
+          : "專注練習";
       }
       if (measured) {
         const mix = `${Math.round(confidence(stat) * 100)}%`;
@@ -678,7 +774,8 @@
     const current = combo();
     const saved = progress();
     const names = practiceNames();
-    const unlocked = effectiveUnlocked(current, saved);
+    const unlocked = unlockedCount(current, saved);
+    const unit = isSlide() ? "个聲韻" : "齒";
     const focus = state.focus
       ? ` <span class="focus-item">練習拍 <kbd>${escapeHtml(state.focus)}</kbd></span>`
       : "";
@@ -688,9 +785,14 @@
         inputMode() === "hanji" ? "拍漢字" : `拍${names.system}`,
         `目標 ${target()} 齒/分`,
       ]) + focus;
-    els.note.textContent = isSlide()
-      ? `已經解鎖 ${unlocked} / ${current.order.length} 个聲韻`
-      : `已經解鎖 ${unlocked} / ${current.order.length} 齒`;
+    if (isCustom()) {
+      const chosen = [...customConfig(current).focus];
+      const focusNote = chosen.length > 0 ? `專注 ${chosen.join("、")}` : "純隨機";
+      els.note.textContent = `自訂打開 ${unlocked} / ${current.order.length} ${unit}，${focusNote}`;
+    } else {
+      els.note.textContent = `已經解鎖 ${unlocked} / ${current.order.length} ${unit}`;
+    }
+    syncCustomPanel();
   }
 
   function hintHtml(word) {
@@ -779,7 +881,7 @@
   function beginLesson(options = {}) {
     const current = combo();
     const saved = progress();
-    const unlocked = effectiveUnlocked(current, saved);
+    const unlocked = unlockedKeySet(current, saved);
     const pool = lessonPool(current, unlocked);
     const keys = rankedPracticeKeys(current, saved, practicableKeys(pool));
     // 這輪的詞是照這个齒選的，所以規輪攏固定，後一輪才換
@@ -787,7 +889,22 @@
     renderKeys();
     updateSummary();
     const words = pickLessonWords(pool, keys, rarePool(current, unlocked));
-    if (words.length > 0) renderLesson(words, options);
+    if (words.length > 0) {
+      renderLesson(words, options);
+      return;
+    }
+    state.lesson = null;
+    state.finished = true;
+    els.line.replaceChildren();
+    els.input.value = "";
+    els.input.readOnly = true;
+    els.nextHint.hidden = true;
+    els.nextBtn.hidden = true;
+    els.banner.hidden = false;
+    els.banner.textContent = isCustom()
+      ? "這馬打開的鍵組袂出題目，請閣打開較多个鍵。"
+      : "這馬無題目通練。";
+    fitInput();
   }
 
   function evaluate(typed) {
@@ -1009,6 +1126,28 @@
       syncPlaceholder();
       beginLesson();
     });
+    const setCustomEdit = (edit) => {
+      state.customEdit = edit;
+      syncCustomPanel();
+      renderKeys();
+    };
+    els.customUnlockBtn.addEventListener("click", () => setCustomEdit("unlock"));
+    els.customFocusBtn.addEventListener("click", () => setCustomEdit("focus"));
+    els.customAllBtn.addEventListener("click", () => {
+      if (!isCustom()) return;
+      writeCustomConfig(new Set(allComboKeys(combo())), customConfig().focus);
+      beginLesson();
+    });
+    els.customNoneBtn.addEventListener("click", () => {
+      if (!isCustom()) return;
+      writeCustomConfig(new Set(), new Set());
+      beginLesson();
+    });
+    els.customClearFocusBtn.addEventListener("click", () => {
+      if (!isCustom()) return;
+      writeCustomConfig(customConfig().unlocked, new Set());
+      beginLesson();
+    });
     els.hintSelect.addEventListener("change", () => {
       saveSettings();
       if (state.lesson) renderLesson(state.lesson.words, { keepTimer: true });
@@ -1172,11 +1311,45 @@
   );
   // 點齒的時莫予輸入框失去焦點，手機鍵盤才袂收起來
   els.keyTiles.addEventListener("mousedown", (event) => event.preventDefault());
+  function toggleCustomKey(key) {
+    if (!isCustom() || !key) return;
+    const current = combo();
+    if (!allComboKeys(current).includes(key)) return;
+    const { unlocked, focus } = customConfig(current);
+    const previous = [...focus][0] || null;
+    if (state.customEdit === "focus") {
+      focus.clear();
+      if (previous !== key) {
+        unlocked.add(key);
+        focus.add(key);
+      }
+    } else if (unlocked.has(key)) {
+      unlocked.delete(key);
+      focus.delete(key);
+    } else {
+      unlocked.add(key);
+    }
+    writeCustomConfig(unlocked, focus);
+    beginLesson();
+  }
+
   els.keyTiles.addEventListener("click", (event) => {
     const tile = event.target.closest(".key-tile");
-    if (!tile || pointerKind === "mouse") return;
+    if (!tile) return;
+    if (isCustom()) {
+      toggleCustomKey(tile.dataset.key);
+      return;
+    }
+    if (pointerKind === "mouse") return;
     if (tipKey === tile.dataset.key) hideKeyTip();
     else showKeyTip(tile);
+  });
+  els.keyTiles.addEventListener("keydown", (event) => {
+    if (!isCustom() || (event.key !== "Enter" && event.key !== " ")) return;
+    const tile = event.target.closest(".key-tile");
+    if (!tile) return;
+    event.preventDefault();
+    toggleCustomKey(tile.dataset.key);
   });
   els.keyTiles.addEventListener("pointerover", (event) => {
     if (event.pointerType !== "mouse") return;
@@ -1222,7 +1395,9 @@
     els.input.placeholder =
       practiceMode() === "all"
         ? "直接拍字，集中練習拍上慢的齒！"
-        : "直接拍字，系統會沓沓仔解鎖欲練習的齒，系統性練習，愈拍愈緊！";
+        : practiceMode() === "custom"
+          ? "直接拍字，照家己揀的齒練習！"
+          : "直接拍字，系統會沓沓仔解鎖欲練習的齒，系統性練習，愈拍愈緊！";
   }
 
   migrateProgress();

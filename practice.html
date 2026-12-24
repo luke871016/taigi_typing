@@ -8,7 +8,7 @@
     <link rel="icon" href="./favicon.svg?v=1" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=1" />
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.4.7" rel="stylesheet" />
+    <link href="./style.css?v=1.4.8" rel="stylesheet" />
   </head>
   <body class="practice-page">
     <div class="container">
@@ -53,6 +53,7 @@
             <select id="modeSelect" aria-labelledby="modeLabel">
               <option value="unlock">逐條解鎖</option>
               <option value="all">練習全部</option>
+              <option value="custom">自訂</option>
             </select>
           </div>
           <div class="practice-field">
@@ -100,6 +101,20 @@
 
       <section class="key-panel" aria-label="按鍵進度">
         <p class="key-panel-note" id="levelNote"></p>
+        <div class="custom-keys" id="customKeys" hidden>
+          <p class="custom-keys-note" id="customKeysNote">
+            揤落就通設定欲練習佗幾个齒。切到「集中」會當揀一齒加強練習；若無揀就是隨機。
+          </p>
+          <div class="custom-keys-bar">
+            <div class="custom-keys-modes" role="group" aria-label="自訂按鍵">
+              <button type="button" id="customUnlockBtn" aria-pressed="true">解鎖</button>
+              <button type="button" id="customFocusBtn" aria-pressed="false">注心</button>
+            </div>
+            <button type="button" class="text-btn" id="customAllBtn">全部打開</button>
+            <button type="button" class="text-btn" id="customNoneBtn">全部關閉</button>
+            <button type="button" class="text-btn" id="customClearFocusBtn">取消集中</button>
+          </div>
+        </div>
         <div class="key-tiles" id="keyTiles" role="list" aria-label="按鍵速度"></div>
       </section>
     </div>
@@ -122,6 +137,6 @@
       </div>
     </footer>
     <script src="./practice-data.js?v=6"></script>
-    <script src="./practice.js?v=33"></script>
+    <script src="./practice.js?v=36"></script>
   </body>
 </html>

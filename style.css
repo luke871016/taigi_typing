@@ -1195,6 +1195,39 @@ button.select-menu-button {
   color: var(--muted);
 }
 
+.custom-keys {
+  margin-bottom: 12px;
+}
+
+.custom-keys-note {
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.custom-keys-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.custom-keys-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.custom-keys-modes button {
+  min-height: 36px;
+  padding: 4px 14px;
+}
+
+.custom-keys-modes button[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
 .key-tiles {
   --gap: 5px;
   display: flex;
@@ -1268,8 +1301,28 @@ button.select-menu-button {
   border-radius: var(--radius);
 }
 
+.key-tile.is-editable {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .key-tile.is-editable:hover {
+    border-color: var(--green);
+  }
+}
+
+.key-tile.is-chosen {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
 .key-tile.is-focus {
   box-shadow: 0 0 0 2px var(--ink);
+}
+
+.key-tile.is-editable:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 
 .key-tooltip {
