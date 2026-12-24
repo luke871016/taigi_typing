@@ -1121,11 +1121,12 @@ button.select-menu-button {
   padding-top: 28px;
 }
 
+/* 羅馬字佮下跤拍字的所在仝大細 */
 .practice-page .reference-text {
-  font-size: 28px;
+  font-size: 22px;
 }
 
-/* 漢字筆劃較密，佮測速頁仝大細就有夠 */
+/* 漢字筆劃較密，愛比羅馬字較大淡薄仔 */
 .practice-page .reference-text.is-hanji {
   font-size: 24px;
 }
@@ -1482,7 +1483,7 @@ button.select-menu-button {
   }
 
   .practice-page .reference-text {
-    font-size: 24px;
+    font-size: 20px;
   }
 
   .practice-page .reference-text.is-hanji {
