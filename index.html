@@ -63,7 +63,7 @@
       例如：將 v=1.0.0 改為 v=1.0.1，即可強制瀏覽器重新載入所有資源
     -->
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.4.6" rel="stylesheet" />
+    <link href="./style.css?v=1.4.7" rel="stylesheet" />
   </head>
   <body>
     <div class="container">
@@ -407,14 +407,15 @@
 
       <div class="practice-area" id="practiceArea">
         <div class="info-section">
-          <input
-            type="text"
+          <!-- 用 textarea：手機會佇單行 input 頂懸顯示密碼／信用卡的自動填入列 -->
+          <textarea
             class="prep-input"
             id="prepInput"
+            rows="1"
             placeholder="請共你的輸入法撨好勢，準備好勢揤 Enter 開始練習"
             autocomplete="off"
             spellcheck="false"
-          />
+          ></textarea>
         </div>
 
         <div id="typingSections"></div>
