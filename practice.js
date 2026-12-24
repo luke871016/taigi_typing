@@ -656,6 +656,12 @@
     state.track = { prefix: 0, missAt: -1, misses: 0, words: 0, lastAt: null };
   }
 
+  function fitInput() {
+    const input = els.input;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+  }
+
   function renderLesson(words, options = {}) {
     const mode = inputMode();
     const fragments = [];
@@ -704,6 +710,7 @@
       state.finished = false;
       state.startedAt = null;
       resetTrack();
+      fitInput();
     }
     if (!options.keepBanner) {
       els.banner.hidden = true;
@@ -898,6 +905,7 @@
 
   function onInput() {
     if (!state.lesson || state.finished) return;
+    fitInput();
     const lesson = state.lesson;
     const raw = els.input.value;
     if (!state.startedAt && raw.trim().length > 0) state.startedAt = Date.now();
@@ -1095,6 +1103,7 @@
   document.getElementById("settingsDetails").addEventListener("toggle", hideKeyTip);
 
   els.input.addEventListener("input", onInput);
+  window.addEventListener("resize", fitInput);
   els.input.addEventListener("compositionstart", () => {
     state.composing = true;
   });

@@ -63,7 +63,7 @@
       例如：將 v=1.0.0 改為 v=1.0.1，即可強制瀏覽器重新載入所有資源
     -->
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
-    <link href="./style.css?v=1.0.23" rel="stylesheet" />
+    <link href="./style.css?v=1.2.0" rel="stylesheet" />
   </head>
   <body>
     <div class="container">
@@ -76,118 +76,86 @@
       </header>
 
       <div class="setup-area" id="setupArea">
-        <h2>練習文本</h2>
+        <h2 class="visually-hidden">練習文本</h2>
 
-        <div class="text-source-selection">
-          <div class="source-options">
-            <div class="source-option">
-              <input
-                type="radio"
-                id="sourceRandom"
-                name="textSource"
-                value="random"
-                checked
-              />
-              <label for="sourceRandom">隨機例句</label>
-            </div>
-            <div class="source-option">
-              <input
-                type="radio"
-                id="sourceCustom"
-                name="textSource"
-                value="custom"
-              />
-              <label for="sourceCustom">自訂文本</label>
-            </div>
-            <div class="source-option">
-              <input
-                type="radio"
-                id="sourceArticle"
-                name="textSource"
-                value="article"
-              />
-              <label for="sourceArticle">文章練習</label>
-            </div>
+        <div class="source-options" role="radiogroup" aria-label="練習文本">
+          <div class="source-option">
+            <input
+              type="radio"
+              id="sourceRandom"
+              name="textSource"
+              value="random"
+              checked
+            />
+            <label for="sourceRandom">隨機例句</label>
+          </div>
+          <div class="source-option">
+            <input
+              type="radio"
+              id="sourceCustom"
+              name="textSource"
+              value="custom"
+            />
+            <label for="sourceCustom">自訂文本</label>
+          </div>
+          <div class="source-option">
+            <input
+              type="radio"
+              id="sourceArticle"
+              name="textSource"
+              value="article"
+            />
+            <label for="sourceArticle">文章練習</label>
           </div>
         </div>
 
         <!-- 隨機例句設定 -->
-        <div class="random-settings" id="randomSettings">
-          <div
-            style="
-              display: grid;
-              grid-template-columns: auto 1fr;
-              gap: 10px 15px;
-              align-items: center;
-              margin-top: 0;
-            "
-          >
-            <label style="color: var(--caption-text); text-align: right"
-              >例句數量：</label
-            >
-            <div style="display: flex; gap: 10px; align-items: center">
+        <div id="randomSettings">
+          <div class="row">
+            <label class="row-label" for="randomCount">例句數量</label>
+            <div class="row-body">
               <input
                 type="number"
                 id="randomCount"
+                class="field"
                 value="5"
                 min="1"
                 max="50"
-                style="
-                  width: 80px;
-                  padding: 8px;
-                  border: 1px solid var(--borders);
-                  border-radius: 3px;
-                  font-size: 14px;
-                  background: white;
-                  color: var(--primary-text);
-                "
               />
-              <span style="color: var(--caption-text); font-size: 13px"
-                >（例句攏源自<a
+              <p class="row-hint">
+                例句攏源自<a
                   href="https://sutian.moe.edu.tw/und-hani/"
                   target="_blank"
+                  rel="noopener noreferrer"
                   >教育部臺灣台語常用詞辭典</a
-                >）</span
-              >
+                >
+              </p>
             </div>
-
-            <label style="color: var(--caption-text); text-align: right"
-              >Seed：</label
-            >
-            <div style="display: flex; gap: 10px; align-items: center">
+          </div>
+          <div class="row">
+            <label class="row-label" for="seedInput">Seed</label>
+            <div class="row-body">
               <input
                 type="text"
                 id="seedInput"
-                placeholder=""
-                style="
-                  width: 80px;
-                  padding: 8px;
-                  border: 1px solid var(--borders);
-                  border-radius: 3px;
-                  font-size: 14px;
-                  background: white;
-                  color: var(--primary-text);
-                "
+                class="field"
+                autocomplete="off"
+                spellcheck="false"
               />
-              <span style="color: var(--caption-text); font-size: 13px"
-                >（仝款的Seed會出現仝款的題目）</span
-              >
+              <p class="row-hint">仝款的 Seed 會出現仝款的題目</p>
             </div>
           </div>
         </div>
 
         <!-- 自選文本設定 -->
-        <div
-          class="article-selection"
-          id="articleSelection"
-          style="display: none"
-        >
-          <div class="article-search-section">
+        <div id="articleSelection" style="display: none">
+          <div class="article-search">
             <input
-              type="text"
+              type="search"
               id="articleSearchInput"
-              class="article-search-input"
+              class="field"
               placeholder="揣標題抑是標籤..."
+              aria-label="揣標題抑是標籤"
             />
             <div
               class="article-filter-info"
@@ -195,99 +163,136 @@
               style="display: none"
             >
               <span id="filterText"></span>
-              <button class="clear-filter-btn" id="clearFilterBtn">
-                Clear
+              <button type="button" class="text-btn" id="clearFilterBtn">
+                清除
               </button>
             </div>
           </div>
-          <div class="article-intro-text">
+          <p class="article-intro">
             目前攏總收錄
             <span id="articleCount">0</span>
-            篇文章<br />感謝各位作者授權本網站予逐家練習拍字，文章版權歸屬原始來源，若是你願意提供你的作品，歡迎添<a
+            篇文章。感謝各位作者授權本網站予逐家練習拍字，文章版權歸屬原始來源，若是你願意提供你的作品，歡迎添<a
               href="https://forms.gle/3apYPbSQ6gNDSZrs9"
               target="_blank"
               rel="noopener noreferrer"
               >這个表單</a
             >。
-          </div>
+          </p>
           <div class="article-list" id="articleList">
             <!-- 文章列表將由 JavaScript 動態生成 -->
           </div>
         </div>
 
         <!-- 自訂文本設定 -->
-        <div class="custom-settings" id="customSettings" style="display: none">
-          <div class="text-type-selection" style="margin-bottom: 20px">
-            <div class="text-type-options">
-              <div class="text-type-option">
-                <input
-                  type="radio"
-                  id="textTypeMapped"
-                  name="textType"
-                  value="mapped"
-                  checked
-                />
-                <label for="textTypeMapped">漢羅對應文本</label>
-              </div>
-              <div class="text-type-option">
-                <input
-                  type="radio"
-                  id="textTypeSingle"
-                  name="textType"
-                  value="single"
-                />
-                <label for="textTypeSingle">單一文本</label>
+        <div id="customSettings" style="display: none">
+          <div class="row">
+            <span class="row-label" id="textTypeLabel">文本類型</span>
+            <div class="row-body">
+              <div
+                class="choices text-type-options"
+                role="radiogroup"
+                aria-labelledby="textTypeLabel"
+              >
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="textTypeMapped"
+                    name="textType"
+                    value="mapped"
+                    checked
+                  />
+                  <label for="textTypeMapped">漢羅對應文本</label>
+                </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="textTypeSingle"
+                    name="textType"
+                    value="single"
+                  />
+                  <label for="textTypeSingle">單一文本</label>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- 漢羅對應模式：兩個輸入框 -->
+          <!-- 漢羅對應模式：兩个輸入框，桌機並排方便逐逝對照 -->
           <div id="mappedInputs">
-            <h3>漢羅文本：</h3>
-            <textarea
-              id="hanjiText"
-              placeholder="請輸入欲練習的漢羅文本"
-            ></textarea>
-
-            <h3>羅馬字文本：</h3>
-            <textarea
-              id="tailoText"
-              placeholder="請輸入對應的羅馬字文本"
-            ></textarea>
+            <div class="text-pair">
+              <div>
+                <label class="text-label" for="hanjiText">漢羅文本</label>
+                <textarea
+                  id="hanjiText"
+                  class="field"
+                  placeholder="請輸入欲練習的漢羅文本"
+                ></textarea>
+              </div>
+              <div>
+                <label class="text-label" for="tailoText">羅馬字文本</label>
+                <textarea
+                  id="tailoText"
+                  class="field"
+                  placeholder="請輸入對應的羅馬字文本"
+                ></textarea>
+              </div>
+            </div>
           </div>
 
-          <!-- 單一文本模式：一個輸入框 -->
+          <!-- 單一文本模式：一个輸入框 -->
           <div id="singleInput" style="display: none">
-            <h3>練習文本：</h3>
-            <textarea
-              id="singleText"
-              placeholder="請輸入欲練習的文本"
-            ></textarea>
+            <div class="text-single">
+              <label class="text-label" for="singleText">練習文本</label>
+              <textarea
+                id="singleText"
+                class="field"
+                placeholder="請輸入欲練習的文本"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 自訂文本模式的羅馬字轉換工具 -->
+        <div id="customRomanizationSection" style="display: none">
+          <div class="row">
+            <span class="row-label">羅馬字轉換</span>
+            <div class="row-body">
+              <div class="row-buttons">
+                <button type="button" id="convertToTailoBtn">轉換做台羅</button>
+                <button type="button" id="convertToPOJBtn">轉換做白話字</button>
+              </div>
+              <p class="row-hint">共你的文本轉換做欲愛的羅馬字系統</p>
+            </div>
           </div>
         </div>
 
         <div id="modeSelectionSection">
-          <h2>練習模式</h2>
-          <div class="mode-selection">
-            <div class="mode-options">
-              <div class="mode-option">
-                <input
-                  type="radio"
-                  id="modeHanji"
-                  name="inputMode"
-                  value="hanji"
-                  checked
-                />
-                <label for="modeHanji">練習拍漢字<br /></label>
-              </div>
-              <div class="mode-option">
-                <input
-                  type="radio"
-                  id="modeTailo"
-                  name="inputMode"
-                  value="tailo"
-                />
-                <label for="modeTailo">練習拍羅馬字<br /></label>
+          <div class="row">
+            <span class="row-label" id="inputModeLabel">練習模式</span>
+            <div class="row-body">
+              <div
+                class="choices mode-options"
+                role="radiogroup"
+                aria-labelledby="inputModeLabel"
+              >
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="modeHanji"
+                    name="inputMode"
+                    value="hanji"
+                    checked
+                  />
+                  <label for="modeHanji">拍漢字</label>
+                </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="modeTailo"
+                    name="inputMode"
+                    value="tailo"
+                  />
+                  <label for="modeTailo">拍羅馬字</label>
+                </div>
               </div>
             </div>
           </div>
@@ -295,101 +300,85 @@
 
         <!-- 隨機例句模式的羅馬字系統選項 -->
         <div id="randomRomanizationSection" style="display: none">
-          <h2>羅馬字系統</h2>
-          <div class="romanization-selection">
-            <div class="romanization-options">
-              <div class="romanization-option">
-                <input
-                  type="radio"
-                  id="systemTailoRandom"
-                  name="romanizationSystemRandom"
-                  value="tailo"
-                  checked
-                />
-                <label for="systemTailoRandom">台羅</label>
-              </div>
-              <div class="romanization-option">
-                <input
-                  type="radio"
-                  id="systemPOJRandom"
-                  name="romanizationSystemRandom"
-                  value="poj"
-                />
-                <label for="systemPOJRandom">白話字</label>
+          <div class="row">
+            <span class="row-label" id="romanSystemLabel">羅馬字系統</span>
+            <div class="row-body">
+              <div
+                class="choices romanization-options"
+                role="radiogroup"
+                aria-labelledby="romanSystemLabel"
+              >
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="systemTailoRandom"
+                    name="romanizationSystemRandom"
+                    value="tailo"
+                    checked
+                  />
+                  <label for="systemTailoRandom">台羅</label>
+                </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="systemPOJRandom"
+                    name="romanizationSystemRandom"
+                    value="poj"
+                  />
+                  <label for="systemPOJRandom">白話字</label>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 自訂文本模式的羅馬字轉換工具 -->
-        <div id="customRomanizationSection" style="display: none">
-          <h2>羅馬字轉換家私</h2>
-          <div
-            style="
-              color: var(--caption-text);
-              font-size: 13px;
-              margin-bottom: 10px;
-            "
-          >
-            共你的文本轉換做欲愛的羅馬字系統
-          </div>
-          <div class="romanization-conversion">
-            <button class="conversion-btn" id="convertToTailoBtn">
-              轉換做台羅
-            </button>
-            <button class="conversion-btn" id="convertToPOJBtn">
-              轉換做白話字
-            </button>
-          </div>
-        </div>
-
         <div id="romanAssistSection">
-          <h2>羅馬字輔助</h2>
-          <div
-            style="
-              color: var(--caption-text);
-              font-size: 13px;
-              margin-bottom: 10px;
-            "
-          >
-            佇羅馬字頂懸顯示數字調抑是 Telex 輔助
-          </div>
-          <div class="roman-assist-selection">
-            <div class="roman-assist-options">
-              <div class="roman-assist-option">
-                <input
-                  type="radio"
-                  id="romanAssistNone"
-                  name="romanAssist"
-                  value="none"
-                  checked
-                />
-                <label for="romanAssistNone">無</label>
+          <div class="row">
+            <span class="row-label" id="romanAssistLabel">羅馬字輔助</span>
+            <div class="row-body">
+              <div
+                class="choices roman-assist-options"
+                role="radiogroup"
+                aria-labelledby="romanAssistLabel"
+              >
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="romanAssistNone"
+                    name="romanAssist"
+                    value="none"
+                    checked
+                  />
+                  <label for="romanAssistNone">無</label>
+                </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="romanAssistNumeric"
+                    name="romanAssist"
+                    value="numeric"
+                  />
+                  <label for="romanAssistNumeric">數字調</label>
+                </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="romanAssistTelex"
+                    name="romanAssist"
+                    value="telex"
+                  />
+                  <label for="romanAssistTelex">Telex</label>
+                </div>
               </div>
-              <div class="roman-assist-option">
-                <input
-                  type="radio"
-                  id="romanAssistNumeric"
-                  name="romanAssist"
-                  value="numeric"
-                />
-                <label for="romanAssistNumeric">數字調</label>
-              </div>
-              <div class="roman-assist-option">
-                <input
-                  type="radio"
-                  id="romanAssistTelex"
-                  name="romanAssist"
-                  value="telex"
-                />
-                <label for="romanAssistTelex">Telex</label>
-              </div>
+              <p class="row-hint">佇羅馬字頂懸顯示輸入碼</p>
             </div>
           </div>
         </div>
 
         <div class="button-group">
-          <button class="start-btn" id="startBtn">開始練習</button>
+          <button type="button" class="primary start-btn" id="startBtn">
+            開始練習
+          </button>
         </div>
       </div>
 
@@ -428,23 +417,21 @@
           />
         </div>
 
-        <hr />
-
         <div id="typingSections"></div>
 
         <div class="finish-buttons-container" id="finishButtonsContainer">
-          <button class="finish-btn" id="finishBtn">結束練習、看成績</button>
+          <button type="button" class="primary" id="finishBtn">結束練習、看成績</button>
         </div>
 
         <div class="result-section is-reserved" id="resultSection">
-          <h2>🎉 練習完成！</h2>
+          <h2>練習完成！</h2>
           <div class="result-stats" id="resultStats"></div>
         </div>
       </div>
 
       <div class="result-modal" id="resultModal" style="display: none">
         <div class="result-content">
-          <h2>🎉 練習完成！</h2>
+          <h2>練習完成！</h2>
           <div class="result-stats" id="resultStatsOld"></div>
           <button class="close-btn" id="closeBtn">關閉視窗</button>
         </div>
@@ -459,7 +446,6 @@
             rel="noopener noreferrer"
             >Tân Kiàn-tiong</a
           >
-          |
           <a
             href="https://github.com/luke871016/taigi_typing"
             target="_blank"
@@ -1096,22 +1082,22 @@
           const tagsHtml = article.tags
             .map(
               (tag) =>
-                `<span class="article-tag clickable-tag" data-tag="${escapeHtml(
+                `<button type="button" class="article-tag clickable-tag" data-tag="${escapeHtml(
                   tag,
-                )}">${escapeHtml(tag)}</span>`,
+                )}">${escapeHtml(tag)}</button>`,
             )
             .join("");
 
           // 處理來源連結
           let sourceHtml = "";
           if (article.url && article.url.trim() !== "") {
-            sourceHtml = `<span class="article-source">來源：<a href="${escapeHtml(
+            sourceHtml = `<span class="article-source"><a href="${escapeHtml(
               article.url,
             )}" target="_blank" rel="noopener noreferrer">${escapeHtml(
               article.source,
             )}</a></span>`;
           } else {
-            sourceHtml = `<span class="article-source">來源：${escapeHtml(
+            sourceHtml = `<span class="article-source">${escapeHtml(
               article.source,
             )}</span>`;
           }
@@ -1162,7 +1148,7 @@
               </div>
               <div class="article-meta">
                 ${sourceHtml}
-                <span class="article-syllable-count">音節數：${syllableCount}</span>
+                <span class="article-syllable-count">${syllableCount} 音節</span>
               </div>
             </div>
             <div class="article-tags">${tagsHtml}</div>
@@ -2876,7 +2862,7 @@
                 const spaceMarker = document.createElement("span");
                 spaceMarker.className = "space-error";
                 spaceMarker.textContent = "␣";
-                spaceMarker.style.color = "red";
+                spaceMarker.style.color = "#c44";
                 spaceMarker.style.fontWeight = "bold";
                 spaceMarker.style.fontSize = "20px";
                 mark.parentNode.insertBefore(spaceMarker, mark);
@@ -3118,60 +3104,27 @@
 
         const timeText = formatElapsedForResult(stats.elapsedTime);
 
+        const resultItem = (label, value, className = "") =>
+          `<div class="result-item"><dt>${label}</dt><dd class="${className}">${value}</dd></div>`;
+
         let htmlContent =
-          '<div class="speed-main">' +
-          speed +
-          ' <span class="speed-unit">音節/分</span></div>' +
-          '<div class="stats-details">' +
-          '<div class="detail-row">' +
-          '<span class="detail-label">正確：</span>' +
-          '<span class="detail-value" style="color: var(--link-color)">' +
-          totalCorrect +
-          "</span>" +
-          '<span class="detail-divider">|</span>' +
-          '<span class="detail-label">錯誤：</span>' +
-          '<span class="detail-value" style="color: #c44">' +
-          totalErrors +
-          "</span>" +
-          '<span class="detail-divider">|</span>' +
-          '<span class="detail-label">正確率：</span>' +
-          '<span class="detail-value">' +
-          accuracy +
-          "%</span>" +
-          "</div>" +
-          '<div class="detail-row">' +
-          '<span class="detail-label">用時：</span>' +
-          '<span class="detail-value">' +
-          timeText +
-          "</span>" +
-          '<span class="detail-divider">|</span>' +
-          '<span class="detail-label">總音節：</span>' +
-          '<span class="detail-value">' +
-          stats.totalChars +
-          "</span>" +
-          '<span class="detail-divider">|</span>' +
-          '<span class="detail-label">完成：</span>' +
-          '<span class="detail-value">' +
-          totalTypedSyllables +
-          "</span>" +
-          "</div>";
+          `<div class="speed-main">${speed}<span class="speed-unit">音節/分</span></div>` +
+          '<dl class="result-grid">' +
+          resultItem("正確", totalCorrect, "is-correct") +
+          resultItem("錯誤", totalErrors, totalErrors > 0 ? "is-error" : "") +
+          resultItem("正確率", `${accuracy}%`) +
+          resultItem("用時", timeText) +
+          resultItem("完成", totalTypedSyllables) +
+          resultItem("總音節", stats.totalChars) +
+          "</dl>";
 
         // 如果是隨機模式，顯示種子碼
         if (isRandomMode && currentSeed) {
           const sentenceCount = document.getElementById("randomCount").value;
-          htmlContent +=
-            '<div class="seed-info">' +
-            '<span class="seed-label">Seed：</span>' +
-            '<code class="seed-code">' +
-            currentSeed +
-            "</code>" +
-            '<span class="seed-hint">（例句數量：' +
-            sentenceCount +
-            "）</span>" +
-            "</div>";
+          htmlContent += `<p class="seed-info">Seed <code>${escapeHtml(
+            currentSeed,
+          )}</code>，例句數量 ${escapeHtml(sentenceCount)}</p>`;
         }
-
-        htmlContent += "</div>";
 
         // 顯示結果區域
         document.getElementById("resultStats").innerHTML = htmlContent;
@@ -3187,8 +3140,8 @@
           "finishButtonsContainer",
         );
         finishButtonsContainer.innerHTML =
-          '<button class="finish-btn" id="backToHomeBtn">練習別个題目</button>' +
-          '<button class="finish-btn" id="restartBtn">重練習</button>';
+          '<button type="button" class="primary" id="restartBtn">重練習</button>' +
+          '<button type="button" id="backToHomeBtn">練習別个題目</button>';
 
         // 綁定返回首頁按鈕事件
         document
@@ -3223,7 +3176,7 @@
           "finishButtonsContainer",
         );
         finishButtonsContainer.innerHTML =
-          '<button class="finish-btn" id="finishBtn">結束練習、看成績</button>';
+          '<button type="button" class="primary" id="finishBtn">結束練習、看成績</button>';
         document
           .getElementById("finishBtn")
           .addEventListener("click", function () {
@@ -3275,7 +3228,7 @@
           "finishButtonsContainer",
         );
         finishButtonsContainer.innerHTML =
-          '<button class="finish-btn" id="finishBtn">結束練習、看成績</button>';
+          '<button type="button" class="primary" id="finishBtn">結束練習、看成績</button>';
         document
           .getElementById("finishBtn")
           .addEventListener("click", function () {
