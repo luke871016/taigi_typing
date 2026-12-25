@@ -318,6 +318,10 @@ button.text-btn {
   min-height: 40px;
 }
 
+#seedInput {
+  width: 160px;
+}
+
 .text-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -347,7 +351,7 @@ textarea.field {
 
 .button-group {
   display: flex;
-  padding: 20px 0 0 var(--label-col);
+  padding: 28px 0 0;
 }
 
 /* ---------- 文章 ---------- */
@@ -1439,7 +1443,7 @@ button.select-menu-button {
   }
 
   .button-group {
-    padding-left: 0;
+    padding-top: 24px;
   }
 
   .start-btn,
