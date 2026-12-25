@@ -17,6 +17,8 @@
   --bad: #b93535;
   --bad-bg: #fcecea;
   --slow: #d9622b;
+  --on-green: #fff;
+  --shadow: rgb(38 48 44 / 0.12);
 
   /* 題目的色，會綴這馬是毋是咧拍彼句改變 */
   --fg: var(--ink);
@@ -28,6 +30,28 @@
   --bleed: calc(50vw - 50%);
   --font-body: tauhu-oo, sans-serif;
   --font-heading: GenKiGothicTW, tauhu-oo, sans-serif;
+
+  color-scheme: light;
+}
+
+/* 深色模式：data-theme 由 theme.js 設定。綠色愛較光，所以綠底頂懸的字改用深色 */
+:root[data-theme="dark"] {
+  --green: #86b8a4;
+  --green-dark: #a5cfbe;
+  --ink: #e3e9e6;
+  --paper: #171c1a;
+  --muted: #a0aca6;
+  --faint: #7f8b85;
+  --line: #303935;
+  --edge: #53605a;
+  --field: #232a27;
+  --bad: #f08c84;
+  --bad-bg: #45211f;
+  --slow: #e8854f;
+  --on-green: #14201b;
+  --shadow: rgb(0 0 0 / 0.5);
+
+  color-scheme: dark;
 }
 
 * {
@@ -113,7 +137,7 @@ button.primary {
   padding: 9px 24px;
   border-color: var(--green);
   background: var(--green);
-  color: #fff;
+  color: var(--on-green);
   font-size: 16px;
   font-weight: bold;
 }
@@ -145,6 +169,7 @@ button.text-btn {
 .page-nav {
   display: flex;
   flex-shrink: 0;
+  margin-left: auto;
   gap: 24px;
 }
 
@@ -160,6 +185,34 @@ button.text-btn {
 .page-nav a.is-current {
   border-bottom-color: var(--green);
   color: var(--ink);
+}
+
+/* 淺色的時顯示月娘，深色的時顯示日頭 */
+.theme-toggle {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E");
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .theme-toggle {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4'/%3E%3C/svg%3E");
+}
+
+.theme-toggle::before {
+  content: "";
+  width: 21px;
+  height: 21px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
 }
 
 .site-footer {
@@ -1075,11 +1128,16 @@ button.select-menu-button {
   min-height: 42px;
   padding: 7px 36px 7px 12px;
   border-color: var(--edge);
-  background: #fff
+  background: var(--paper)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5l4-4' fill='none' stroke='%235f6b66' stroke-width='1.5'/%3E%3C/svg%3E")
     no-repeat right 12px center / 12px 12px;
   font-size: 16px;
   text-align: left;
+}
+
+/* 箭頭是圖，袂使用變數，深色愛另外換 */
+:root[data-theme="dark"] .select-menu-button {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5l4-4' fill='none' stroke='%23a0aca6' stroke-width='1.5'/%3E%3C/svg%3E");
 }
 
 .select-menu.is-open .select-menu-button {
@@ -1097,10 +1155,10 @@ button.select-menu-button {
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   outline: none;
-  background: #fff;
+  background: var(--paper);
   color: var(--ink);
   list-style: none;
-  box-shadow: 0 6px 20px rgb(38 48 44 / 0.12);
+  box-shadow: 0 6px 20px var(--shadow);
 }
 
 .select-menu-option {
@@ -1336,7 +1394,7 @@ button.select-menu-button {
   padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   font-size: 13px;
   line-height: 1.45;
   pointer-events: none;
@@ -1369,7 +1427,7 @@ button.select-menu-button {
   button.primary:hover {
     border-color: var(--green-dark);
     background: var(--green-dark);
-    color: #fff;
+    color: var(--on-green);
   }
 
   button.select-menu-button:hover,
