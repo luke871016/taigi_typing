@@ -1086,12 +1086,15 @@
     const raw = els.input.value;
     if (!state.startedAt && raw.trim().length > 0) state.startedAt = Date.now();
     if (lesson.mode === "roman") {
-      const typed = typedOf(raw);
+      // 有的輸入法會佇詞後壁自動加空白；規組拍好了後，尾溜加的空白攏無算
+      const trimmed = raw.trimEnd();
+      const complete = typedOf(trimmed, true) === lesson.target;
+      const typed = typedOf(complete ? trimmed : raw);
       const track = isSlide() ? trackSlide : trackRoman;
       if (track(typed)) renderKeys();
       evaluate(typed);
       if (state.composing) return;
-      if (typedOf(raw, true) === lesson.target) {
+      if (complete) {
         track(lesson.target);
         finishLesson();
       }
