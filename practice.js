@@ -292,7 +292,8 @@
   }
 
   function inputMode() {
-    return els.inputSelect.value === "hanji" ? "hanji" : "roman";
+    const value = els.inputSelect.value;
+    return value === "hanji" || value === "code" ? value : "roman";
   }
 
   function practiceMode() {
@@ -312,7 +313,7 @@
     return {
       system: system() === "poj" ? "白話字" : "台羅",
       method: { slide: "滑台語", telex: "Telex", sokphah: "速拍" }[method()] || "數字調",
-      input: inputMode() === "roman" ? "拍羅馬字" : "拍漢字",
+      input: { hanji: "拍漢字", code: "拍輸入碼" }[inputMode()] || "拍羅馬字",
     };
   }
 
@@ -448,6 +449,12 @@
     return Boolean(stat) && stat.n >= MIN_SAMPLES && keySpeed(stat) >= target();
   }
 
+  /** 輸入碼模式慣勢省聲調的人，調號的齒拍無夠濟擺，袂使擋牢解鎖抑是一直出來練。 */
+  function toneExempt(saved, key) {
+    if (inputMode() !== "code" || !saved.tonesSkipped || !isToneKey(key)) return false;
+    return !saved.keys[key] || saved.keys[key].n < MIN_SAMPLES;
+  }
+
   function recordHit(key, ms) {
     const keys = progress().keys;
     const stat = keys[key] || (keys[key] = { ms, n: 0, miss: 0 });
@@ -490,7 +497,10 @@
       const practicable = practicableKeys(lessonPool(current, unlocked));
       const ready = current.order
         .slice(0, saved.unlocked)
-        .every(({ key }) => !practicable.has(key) || reachedTarget(saved.keys[key]));
+        .every(
+          ({ key }) =>
+            !practicable.has(key) || toneExempt(saved, key) || reachedTarget(saved.keys[key]),
+        );
       if (!ready) break;
       opened.push(current.order[saved.unlocked].key);
       saved.unlocked += 1;
@@ -513,7 +523,7 @@
       if (focused.length === 0) return [];
       return focused.sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
     }
-    return keys.sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
+    return keys.filter((key) => !toneExempt(saved, key)).sort((a, b) => confidence(saved.keys[a]) - confidence(saved.keys[b]));
   }
 
   // 歌詞詞頻差很多。用 log(1+freq) 才會優先高頻，又無予「的、你、我」佔滿每一列。
@@ -799,7 +809,7 @@
     els.summary.innerHTML =
       spacedItemsHtml([
         names.method,
-        inputMode() === "hanji" ? "拍漢字" : `拍${names.system}`,
+        inputMode() === "roman" ? `拍${names.system}` : names.input,
         `目標 ${target()} 齒/分`,
       ]) + focus;
     if (isCustom()) {
@@ -835,7 +845,94 @@
       .join(" ");
   }
 
+  /** 輸入碼模式：連字符佮空白有拍無拍攏會使，所以攏提掉才對照。 */
+  function plainCode(code) {
+    return code.replace(/[\s-]+/g, "");
+  }
+
+  function isToneKey(key) {
+    return (method() === "telex" ? /^[xvydwq]$/ : /^[0-9]$/).test(key);
+  }
+
+  /** 題目拆做音節：{ bodies: 無調號的拍法, tone: 調號 } */
+  function codeSyllables(word) {
+    return word.roman
+      .split(/[\s-]+/)
+      .filter(Boolean)
+      .map((syllable) => {
+        if (isSokphah()) {
+          const { body, alias, tone } = Sokphah.encodeSyllable(syllable);
+          return { bodies: alias ? [body, alias] : [body], tone };
+        }
+        const full = syllableCode(syllable, toneMethod(), true);
+        const body = syllableBase(syllable);
+        return { bodies: [body], tone: full.slice(body.length) };
+      });
+  }
+
+  /**
+   * 對照題目，共拍落去的碼補做完整的輸入碼。聲調會使省，拍毋著就算毋著。
+   * skipped 是省去的聲調佇完整輸入碼內底的位置，彼寡齒無拍著，袂使算速度。
+   */
+  function matchCode(typed, syllables, index = 0, out = "", skipped = []) {
+    if (!typed) return { out, skipped, ok: true };
+    if (index >= syllables.length) return { out: out + typed, skipped, ok: false };
+    const { bodies, tone } = syllables[index];
+    const isLast = index === syllables.length - 1;
+    const filled = out + bodies[0];
+    const withTone = filled + tone;
+    const withoutTone = tone ? [...skipped, filled.length] : skipped;
+    let best = null;
+    const keep = (result) => {
+      const better =
+        !best ||
+        (result.ok && !best.ok) ||
+        (result.ok === best.ok && result.out.length > best.out.length);
+      if (better) best = result;
+    };
+    for (const body of bodies) {
+      if (!typed.startsWith(body)) {
+        if (body.startsWith(typed)) {
+          keep({ out: out + bodies[0].slice(0, typed.length), skipped, ok: true });
+        }
+        continue;
+      }
+      const rest = typed.slice(body.length);
+      if (!rest) {
+        keep(
+          isLast
+            ? { out: withTone, skipped: withoutTone, ok: true }
+            : { out: out + bodies[0].slice(0, body.length), skipped, ok: true },
+        );
+      } else if (tone && rest.startsWith(tone)) {
+        keep(matchCode(rest.slice(tone.length), syllables, index + 1, withTone, skipped));
+      } else if (isToneKey(rest[0])) {
+        keep({ out: filled + rest, skipped, ok: false });
+      } else {
+        keep(matchCode(rest, syllables, index + 1, withTone, withoutTone));
+      }
+    }
+    return best || { out: out + typed, skipped, ok: false };
+  }
+
+  function codeTyped(raw, finalize) {
+    const lesson = state.lesson;
+    lesson.skipped = new Set();
+    // 輸入法若直接出有調符的羅馬字，嘛算著
+    if (/[^\x00-\x7f]/.test(raw)) {
+      if (isSokphah()) {
+        const closed = finalize || /[\s-]$/.test(raw);
+        return Sokphah.matchTyped(raw.replace(/\s+/g, "-"), lesson.syllables.flat(), closed);
+      }
+      return plainCode(romanToCode(raw.toLowerCase(), toneMethod(), finalize));
+    }
+    const result = matchCode(plainCode(raw.toLowerCase()), lesson.codeSyllables);
+    lesson.skipped = new Set(result.skipped);
+    return result.out;
+  }
+
   function typedOf(raw, finalize = false) {
+    if (state.lesson.mode === "code") return codeTyped(raw || "", finalize);
     if (state.lesson.mode === "hanji") return normalizeHanji(raw);
     if (isSokphah()) return sokphahTyped(raw || "", finalize);
     return romanToCode((raw || "").toLowerCase(), toneMethod(), finalize);
@@ -858,11 +955,11 @@
     const wordOfMark = [];
     words.forEach((word, index) => {
       const hint = hintHtml(word);
-      if (mode === "hanji") {
+      if (mode !== "roman") {
         fragments.push(
           `<ruby class="char-mark">${escapeHtml(word.hanji)}<rt class="${hint ? "has-tone-assist" : ""}">${hint}${escapeHtml(word.roman)}</rt></ruby>`,
         );
-        expected.push(normalizeHanji(word.hanji));
+        expected.push(mode === "code" ? plainCode(word.code) : normalizeHanji(word.hanji));
         wordOfMark.push(word);
         return;
       }
@@ -876,7 +973,7 @@
       }
     });
     els.line.innerHTML = fragments.join("");
-    els.line.classList.toggle("is-hanji", mode === "hanji");
+    els.line.classList.toggle("is-hanji", mode !== "roman");
     state.lesson = {
       words,
       mode,
@@ -887,8 +984,10 @@
       syllables: isSokphah()
         ? words.flatMap((word) => word.roman.split(/\s+/)).map(Sokphah.wordSyllables)
         : null,
+      codeSyllables: mode === "code" ? words.flatMap(codeSyllables) : null,
+      skipped: new Set(),
       spans:
-        mode === "roman" && isSlide()
+        mode !== "hanji" && isSlide()
           ? unitSpans(
               expected.join(""),
               words.flatMap((word) => word.units || []),
@@ -977,7 +1076,7 @@
     return { leadingWords, correctKeys, correctSyllables };
   }
 
-  /** 羅馬字模式：對照輸入碼，逐鍵記錄速度佮拍毋著的鍵。 */
+  /** 羅馬字佮輸入碼模式：對照輸入碼，逐鍵記錄速度佮拍毋著的鍵。 */
   function trackRoman(typed) {
     const track = state.track;
     const goal = state.lesson.target;
@@ -989,10 +1088,15 @@
     let changed = false;
     if (prefix > track.prefix) {
       if (track.lastAt !== null) {
-        const perKey = (now - track.lastAt) / (prefix - track.prefix);
+        const skipped = state.lesson.skipped;
+        let pressed = 0;
+        for (let index = track.prefix; index < prefix; index += 1) {
+          if (!skipped.has(index)) pressed += 1;
+        }
+        const perKey = (now - track.lastAt) / Math.max(1, pressed);
         if (perKey <= MAX_KEY_INTERVAL_MS) {
           for (let index = track.prefix; index < prefix; index += 1) {
-            if (!KEY_RE.test(goal[index])) continue;
+            if (skipped.has(index) || !KEY_RE.test(goal[index])) continue;
             recordHit(goal[index], perKey);
             changed = true;
           }
@@ -1091,6 +1195,9 @@
     const lesson = state.lesson;
     const elapsed = state.startedAt ? (Date.now() - state.startedAt) / 1000 : 0;
     const { correctKeys, correctSyllables } = evaluate(lesson.target);
+    // 省去的聲調無拍著，莫算入去齒數；滑台語本底就無算聲調
+    const skippedKeys = isSlide() ? 0 : lesson.skipped.size;
+    if (lesson.mode === "code") progress().tonesSkipped = lesson.skipped.size > 0;
     const perMinute = (count) => (elapsed > 0 ? (count / elapsed) * 60 : 0);
     const opened = unlockReadyKeys();
     saveProgress();
@@ -1098,7 +1205,7 @@
     updateSummary();
 
     const parts = [
-      `${Math.round(perMinute(correctKeys))} 齒/分`,
+      `${Math.round(perMinute(correctKeys - skippedKeys))} 齒/分`,
       `${perMinute(correctSyllables).toFixed(1)} 音節/分`,
       `${formatElapsed(elapsed)} 拍完`,
     ];
@@ -1120,7 +1227,7 @@
     const lesson = state.lesson;
     const raw = els.input.value;
     if (!state.startedAt && raw.trim().length > 0) state.startedAt = Date.now();
-    if (lesson.mode === "roman") {
+    if (lesson.mode !== "hanji") {
       // 有的輸入法會佇詞後壁自動加空白；規組拍好了後，尾溜加的空白攏無算
       const trimmed = raw.trimEnd();
       const complete = typedOf(trimmed, true) === lesson.target;
