@@ -1338,6 +1338,21 @@ button.select-menu-button {
   touch-action: manipulation;
 }
 
+/* 速拍：齒名下跤閣寫這齒代表的音 */
+.has-sounds .key-row > span {
+  height: 48px;
+}
+
+.has-sounds .key-tile {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.key-sound {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .key-tile.has-speed {
   --speed: color-mix(in oklch, var(--green) var(--key-mix), var(--slow));
   border-color: color-mix(in srgb, var(--speed) 50%, var(--paper));
@@ -1625,6 +1640,15 @@ button.select-menu-button {
 
   .key-row > span {
     height: 32px;
+  }
+
+  /* 手機的齒傷狹，囥袂落；點齒的時才顯示 */
+  .has-sounds .key-row > span {
+    height: 32px;
+  }
+
+  .key-sound {
+    display: none;
   }
 
   .practice-next {

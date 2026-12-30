@@ -1,5 +1,6 @@
 (() => {
   const DATA = window.PRACTICE_DATA;
+  const Sokphah = window.Sokphah;
   const SETTINGS_KEY = "taigi-practice-settings-v2";
   const PROGRESS_KEY = "taigi-practice-keys";
   const MIN_START_KEYS = 6;
@@ -152,8 +153,11 @@
       const roman = sys === "poj" ? poj : tailo;
       const syllables = countSyllables(roman);
       const freqValue = Number(wordFreq) || 0;
-      const code = romanToCode(roman, slide ? "numeric" : method);
-      if (!CODE_RE.test(code) || countKeys(code) === 0) return null;
+      const code =
+        method === "sokphah"
+          ? Sokphah.encodeText(roman)
+          : romanToCode(roman, slide ? "numeric" : method);
+      if (!code || !CODE_RE.test(code) || countKeys(code) === 0) return null;
       const units = slide ? romanUnits(roman, sys) : [...code].filter((ch) => KEY_RE.test(ch));
       if (units.length === 0) return null;
       return {
@@ -272,11 +276,15 @@
 
   function method() {
     const value = els.methodSelect.value;
-    return value === "telex" || value === "slide" ? value : "numeric";
+    return ["telex", "slide", "sokphah"].includes(value) ? value : "numeric";
   }
 
   function toneMethod() {
     return method() === "telex" ? "telex" : "numeric";
+  }
+
+  function isSokphah() {
+    return method() === "sokphah";
   }
 
   function isSlide() {
@@ -303,7 +311,7 @@
   function practiceNames() {
     return {
       system: system() === "poj" ? "白話字" : "台羅",
-      method: method() === "slide" ? "滑台語" : method() === "telex" ? "Telex" : "數字調",
+      method: { slide: "滑台語", telex: "Telex", sokphah: "速拍" }[method()] || "數字調",
       input: inputMode() === "roman" ? "拍羅馬字" : "拍漢字",
     };
   }
@@ -595,6 +603,7 @@
   function keyboardSlots(current) {
     const keyboard = !isSlide();
     els.keyTiles.classList.toggle("is-keyboard", keyboard);
+    els.keyTiles.classList.toggle("has-sounds", isSokphah());
     if (!keyboard) return null;
     const slots = new Map();
     const used = new Set(current.order.map(({ key }) => key));
@@ -646,6 +655,14 @@
       if (key.length > 1) tile.classList.add("is-wide");
       tile.textContent = key;
       tile.dataset.key = key;
+      const sound = isSokphah() ? Sokphah.keySound(key, system()) : "";
+      if (sound) {
+        const caption = document.createElement("span");
+        caption.className = "key-sound";
+        caption.textContent = sound;
+        tile.appendChild(caption);
+        tile.dataset.sound = sound;
+      }
       tile.setAttribute("role", custom ? "button" : "listitem");
       if (custom) {
         tile.classList.add("is-editable");
@@ -682,7 +699,7 @@
       } else if (!tile.dataset.status) {
         tile.dataset.status = "猶未有紀錄";
       }
-      const label = [key];
+      const label = sound ? [key, sound] : [key];
       if (tile.dataset.speed) label.push(`${tile.dataset.speed} 齒/分`, tile.dataset.meta);
       if (tile.dataset.status) label.push(tile.dataset.status);
       tile.setAttribute("aria-label", label.join("，"));
@@ -706,7 +723,7 @@
     tip.replaceChildren();
     const name = document.createElement("div");
     name.className = "key-tooltip-key";
-    name.textContent = tile.dataset.key || "";
+    name.textContent = [tile.dataset.key, tile.dataset.sound].filter(Boolean).join("　");
     tip.appendChild(name);
 
     const speed = document.createElement("div");
@@ -804,8 +821,23 @@
     return (text || "").normalize("NFC").replace(/\s+/g, "");
   }
 
+  /** 速拍的齒佮羅馬字攏是英文字母，看袂出是佗一種，所以逐詞對照題目。 */
+  function sokphahTyped(raw, finalize) {
+    const chunks = raw.split(/\s+/);
+    return chunks
+      .map((chunk, index) =>
+        Sokphah.matchTyped(
+          chunk,
+          state.lesson.syllables[index] || [],
+          finalize || index < chunks.length - 1,
+        ),
+      )
+      .join(" ");
+  }
+
   function typedOf(raw, finalize = false) {
     if (state.lesson.mode === "hanji") return normalizeHanji(raw);
+    if (isSokphah()) return sokphahTyped(raw || "", finalize);
     return romanToCode((raw || "").toLowerCase(), toneMethod(), finalize);
   }
 
@@ -852,6 +884,9 @@
       wordOfMark,
       marks: [...els.line.querySelectorAll(".char-mark")],
       target: expected.join(""),
+      syllables: isSokphah()
+        ? words.flatMap((word) => word.roman.split(/\s+/)).map(Sokphah.wordSyllables)
+        : null,
       spans:
         mode === "roman" && isSlide()
           ? unitSpans(

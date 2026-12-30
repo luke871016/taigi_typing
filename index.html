@@ -67,7 +67,7 @@
     -->
     <link href="https://tauhu.tw/tauhu-oo.css" rel="stylesheet" />
     <script src="./theme.js?v=1"></script>
-    <link href="./style.css?v=1.5.0" rel="stylesheet" />
+    <link href="./style.css?v=1.5.1" rel="stylesheet" />
   </head>
   <body>
     <div class="container">
@@ -381,6 +381,15 @@
                   />
                   <label for="romanAssistTelex">Telex</label>
                 </div>
+                <div class="choice">
+                  <input
+                    type="radio"
+                    id="romanAssistSokphah"
+                    name="romanAssist"
+                    value="sokphah"
+                  />
+                  <label for="romanAssistSokphah">速拍</label>
+                </div>
               </div>
               <p class="row-hint choices-hint">佇羅馬字頂懸顯示輸入碼</p>
             </div>
@@ -471,6 +480,7 @@
     <!-- 外部 JavaScript 檔案（已加入版本參數以避免快取） -->
     <script src="./exampleSentences.js?v=1.0.1"></script>
     <script src="./kesi.bundle.js?v=0.3.1"></script>
+    <script src="./sokphah.js?v=1"></script>
     <script src="./articles.js?v=1.1.9"></script>
     <script>
       // 全域變數
@@ -492,7 +502,7 @@
       let isComposing = false;
       let isRandomMode = false; // 記錄是否為隨機模式
       let currentRomanizationSystem = "tailo"; // 記錄當前羅馬字系統（tailo 或 poj）
-      let romanAssistMode = "none"; // 羅馬字輔助：none | numeric | telex
+      let romanAssistMode = "none"; // 羅馬字輔助：none | numeric | telex | sokphah
       let allowPaste = false; // 除錯用：是否允許貼上（預設禁止）
       let currentRandomSentences = []; // 記錄當前隨機例句（包含音檔）
 
@@ -2061,6 +2071,8 @@
 
       function convertRomanToAssist(text, mode) {
         if (!text || !mode || mode === "none") return "";
+        // 速拍免拍連字符，規个詞做伙轉；轉袂過就莫顯示
+        if (mode === "sokphah") return window.Sokphah.encodeText(text) || "";
         // 保留單一 - 與輕聲 --
         return text
           .split(/(--|-)/)
