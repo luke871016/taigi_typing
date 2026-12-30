@@ -262,6 +262,7 @@
     input: document.getElementById("lessonInput"),
     banner: document.getElementById("lessonBanner"),
     nextHint: document.getElementById("nextHint"),
+    confirmHint: document.getElementById("confirmHint"),
     nextBtn: document.getElementById("nextBtn"),
     reset: document.getElementById("resetBtn"),
     keyTip: document.createElement("div"),
@@ -874,13 +875,13 @@
 
   /**
    * 對照題目，共拍落去的碼補做完整的輸入碼。聲調會使省，拍毋著就算毋著。
+   * closed 表示上尾的音節拍煞矣（後壁有空白）；若無，可能猶欲拍聲調，先莫補。
    * skipped 是省去的聲調佇完整輸入碼內底的位置，彼寡齒無拍著，袂使算速度。
    */
   function matchCode(typed, syllables, closed, index = 0, out = "", skipped = []) {
     if (!typed) return { out, skipped, ok: true };
     if (index >= syllables.length) return { out: out + typed, skipped, ok: false };
     const { bodies, tone } = syllables[index];
-    const isLast = index === syllables.length - 1;
     const filled = out + bodies[0];
     const withTone = filled + tone;
     const withoutTone = tone ? [...skipped, filled.length] : skipped;
@@ -902,7 +903,7 @@
       const rest = typed.slice(body.length);
       if (!rest) {
         keep(
-          isLast || closed
+          closed
             ? { out: withTone, skipped: withoutTone, ok: true }
             : { out: out + bodies[0].slice(0, body.length), skipped, ok: true },
         );
@@ -919,16 +920,16 @@
 
   function codeTyped(raw, finalize) {
     const lesson = state.lesson;
+    const closed = finalize || /\s$/.test(raw);
     lesson.skipped = new Set();
     // 輸入法若直接出有調符的羅馬字，嘛算著
     if (/[^\x00-\x7f]/.test(raw)) {
       if (isSokphah()) {
-        const closed = finalize || /[\s-]$/.test(raw);
         return Sokphah.matchTyped(raw.replace(/\s+/g, "-"), lesson.syllables.flat(), closed);
       }
-      return plainCode(romanToCode(raw.toLowerCase(), toneMethod(), finalize));
+      return plainCode(romanToCode(raw.toLowerCase(), toneMethod(), closed));
     }
-    const result = matchCode(plainCode(raw.toLowerCase()), lesson.codeSyllables, finalize);
+    const result = matchCode(plainCode(raw.toLowerCase()), lesson.codeSyllables, closed);
     lesson.skipped = new Set(result.skipped);
     return result.out;
   }
@@ -957,25 +958,29 @@
     const wordOfMark = [];
     words.forEach((word, index) => {
       const hint = hintHtml(word);
-      if (mode !== "roman") {
+      if (mode === "hanji") {
         fragments.push(
           `<ruby class="char-mark">${escapeHtml(word.hanji)}<rt class="${hint ? "has-tone-assist" : ""}">${hint}${escapeHtml(word.roman)}</rt></ruby>`,
         );
-        expected.push(mode === "code" ? plainCode(word.code) : normalizeHanji(word.hanji));
+        expected.push(normalizeHanji(word.hanji));
         wordOfMark.push(word);
         return;
       }
       fragments.push(`<span class="char-mark">${escapeHtml(word.roman)}${hint}</span>`);
-      expected.push(word.code);
+      expected.push(mode === "code" ? plainCode(word.code) : word.code);
       wordOfMark.push(word);
-      if (index < words.length - 1) {
+      if (index === words.length - 1) return;
+      if (mode === "code") {
+        // 輸入碼的空白有拍無拍攏會使，干焦顯示，無算題目
+        fragments.push(`<span class="word-gap"> </span>`);
+      } else {
         fragments.push(`<span class="word-gap char-mark"> </span>`);
         expected.push(" ");
         wordOfMark.push(null);
       }
     });
     els.line.innerHTML = fragments.join("");
-    els.line.classList.toggle("is-hanji", mode !== "roman");
+    els.line.classList.toggle("is-hanji", mode === "hanji");
     state.lesson = {
       words,
       mode,
@@ -1000,6 +1005,7 @@
       state.locked = "";
       els.input.value = "";
       els.input.readOnly = false;
+      els.confirmHint.hidden = true;
       els.nextHint.hidden = true;
       els.nextBtn.hidden = true;
       state.finished = false;
@@ -1284,11 +1290,14 @@
     if (lesson.mode !== "hanji") {
       // 有的輸入法會佇詞後壁自動加空白；規組拍好了後，尾溜加的空白攏無算
       const trimmed = raw.trimEnd();
-      const complete = typedOf(trimmed, true) === lesson.target;
+      const ready = typedOf(trimmed, true) === lesson.target;
+      // 輸入碼的上尾音節愛等聲調；欲省聲調的人，揤空白抑是 Enter 才算拍煞
+      const complete = lesson.mode === "code" ? typedOf(raw) === lesson.target : ready;
       const typed = typedOf(complete ? trimmed : raw);
       const track = isSlide() ? trackSlide : trackRoman;
       if (track(typed)) renderKeys();
       const { leadingWords } = evaluate(typed);
+      els.confirmHint.hidden = lesson.mode !== "code" || complete || !ready;
       if (state.composing) return;
       if (complete) {
         track(lesson.target);
@@ -1584,6 +1593,10 @@
     if (event.key !== "Enter" || state.composing || event.isComposing) return;
     event.preventDefault();
     if (state.finished) beginLesson({ keepBanner: true });
+    else if (!els.confirmHint.hidden) {
+      els.input.value += " ";
+      onInput();
+    }
   });
   els.nextBtn.addEventListener("click", () => {
     if (!state.finished) return;

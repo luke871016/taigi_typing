@@ -1233,6 +1233,7 @@ button.select-menu-button {
 }
 
 .focus-item kbd,
+.confirm-hint kbd,
 .practice-next kbd {
   padding: 1px 7px;
   border: 1px solid var(--edge);
