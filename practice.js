@@ -234,6 +234,8 @@
     startedAt: null,
     finished: false,
     composing: false,
+    // 已經拍著的詞，佇輸入框頭前這段文字袂使閣改
+    locked: "",
     customEdit: "unlock",
   };
 
@@ -874,7 +876,7 @@
    * 對照題目，共拍落去的碼補做完整的輸入碼。聲調會使省，拍毋著就算毋著。
    * skipped 是省去的聲調佇完整輸入碼內底的位置，彼寡齒無拍著，袂使算速度。
    */
-  function matchCode(typed, syllables, index = 0, out = "", skipped = []) {
+  function matchCode(typed, syllables, closed, index = 0, out = "", skipped = []) {
     if (!typed) return { out, skipped, ok: true };
     if (index >= syllables.length) return { out: out + typed, skipped, ok: false };
     const { bodies, tone } = syllables[index];
@@ -900,16 +902,16 @@
       const rest = typed.slice(body.length);
       if (!rest) {
         keep(
-          isLast
+          isLast || closed
             ? { out: withTone, skipped: withoutTone, ok: true }
             : { out: out + bodies[0].slice(0, body.length), skipped, ok: true },
         );
       } else if (tone && rest.startsWith(tone)) {
-        keep(matchCode(rest.slice(tone.length), syllables, index + 1, withTone, skipped));
+        keep(matchCode(rest.slice(tone.length), syllables, closed, index + 1, withTone, skipped));
       } else if (isToneKey(rest[0])) {
         keep({ out: filled + rest, skipped, ok: false });
       } else {
-        keep(matchCode(rest, syllables, index + 1, withTone, withoutTone));
+        keep(matchCode(rest, syllables, closed, index + 1, withTone, withoutTone));
       }
     }
     return best || { out: out + typed, skipped, ok: false };
@@ -926,7 +928,7 @@
       }
       return plainCode(romanToCode(raw.toLowerCase(), toneMethod(), finalize));
     }
-    const result = matchCode(plainCode(raw.toLowerCase()), lesson.codeSyllables);
+    const result = matchCode(plainCode(raw.toLowerCase()), lesson.codeSyllables, finalize);
     lesson.skipped = new Set(result.skipped);
     return result.out;
   }
@@ -995,6 +997,7 @@
           : null,
     };
     if (!options.keepTimer) {
+      state.locked = "";
       els.input.value = "";
       els.input.readOnly = false;
       els.nextHint.hidden = true;
@@ -1220,8 +1223,59 @@
     if (window.matchMedia("(max-width: 768px)").matches) els.input.blur();
   }
 
+  /** 頭前連紲拍著的詞鎖起來，後壁綴的空白嘛鎖。 */
+  function lockWords(raw, leadingWords) {
+    const lesson = state.lesson;
+    if (leadingWords === 0) return;
+    let words = 0;
+    const last = lesson.wordOfMark.findIndex((word) => word && ++words === leadingWords);
+    const done = lesson.expected.slice(0, last + 1).join("");
+    const skipped = lesson.skipped;
+    let end = raw.length;
+    while (end > state.locked.length && typedOf(raw.slice(0, end), true) !== done) end -= 1;
+    lesson.skipped = skipped;
+    end = Math.max(end, state.locked.length);
+    while (/\s/.test(raw[end] || "")) end += 1;
+    state.locked = raw.slice(0, end);
+  }
+
+  /** 有的刪除動作擋袂牢（手機齒盤、規詞刪除、復原），改著鎖起來的詞就補轉去。 */
+  function restoreLocked() {
+    const input = els.input;
+    const value = input.value;
+    if (value.startsWith(state.locked)) {
+      state.lastValue = value;
+      return;
+    }
+    let tail = (state.lastValue || "").slice(state.locked.length);
+    while (tail && !value.endsWith(tail)) tail = tail.slice(1);
+    input.value = state.locked + tail;
+    input.setSelectionRange(state.locked.length, state.locked.length);
+    state.lastValue = input.value;
+  }
+
+  /** 游標袂使走入去鎖起來的詞內底。 */
+  function clampCaret() {
+    const input = els.input;
+    const limit = state.locked.length;
+    if (state.composing || state.finished || document.activeElement !== input) return;
+    if (input.selectionStart >= limit) return;
+    input.setSelectionRange(limit, Math.max(limit, input.selectionEnd));
+  }
+
+  function onBeforeInput(event) {
+    clampCaret();
+    const input = els.input;
+    const atLimit =
+      input.selectionStart === input.selectionEnd && input.selectionStart <= state.locked.length;
+    if (state.locked && atLimit && /^delete.*Backward$/.test(event.inputType)) {
+      event.preventDefault();
+    }
+  }
+
   function onInput() {
     if (!state.lesson || state.finished) return;
+    restoreLocked();
     if (pointerKind !== "mouse") hideKeyTip();
     fitInput();
     const lesson = state.lesson;
@@ -1234,12 +1288,14 @@
       const typed = typedOf(complete ? trimmed : raw);
       const track = isSlide() ? trackSlide : trackRoman;
       if (track(typed)) renderKeys();
-      evaluate(typed);
+      const { leadingWords } = evaluate(typed);
       if (state.composing) return;
       if (complete) {
         track(lesson.target);
         finishLesson();
+        return;
       }
+      lockWords(raw, leadingWords);
       return;
     }
     if (state.track.lastAt === null && raw.length > 0) state.track.lastAt = performance.now();
@@ -1248,6 +1304,7 @@
     const { leadingWords } = evaluate(typed);
     if (trackHanji(leadingWords)) renderKeys();
     if (typed === lesson.target) finishLesson();
+    else lockWords(raw, leadingWords);
   }
 
   function bindSettings() {
@@ -1512,7 +1569,9 @@
   window.addEventListener("scroll", hideKeyTip, true);
   document.getElementById("settingsDetails").addEventListener("toggle", hideKeyTip);
 
+  els.input.addEventListener("beforeinput", onBeforeInput);
   els.input.addEventListener("input", onInput);
+  document.addEventListener("selectionchange", clampCaret);
   window.addEventListener("resize", fitInput);
   els.input.addEventListener("compositionstart", () => {
     state.composing = true;
