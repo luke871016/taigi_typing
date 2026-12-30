@@ -236,6 +236,7 @@
     composing: false,
     // 已經拍著的詞，佇輸入框頭前這段文字袂使閣改
     locked: "",
+    lastValue: "",
     customEdit: "unlock",
   };
 
@@ -1003,6 +1004,7 @@
     };
     if (!options.keepTimer) {
       state.locked = "";
+      state.lastValue = "";
       els.input.value = "";
       els.input.readOnly = false;
       els.confirmHint.hidden = true;
@@ -1229,7 +1231,18 @@
     if (window.matchMedia("(max-width: 768px)").matches) els.input.blur();
   }
 
-  /** 頭前連紲拍著的詞鎖起來，後壁綴的空白嘛鎖。 */
+  /** 聲調猶未拍，毋過已經符合的詞，嘛先標綠色。 */
+  function markTyped(raw, typed) {
+    const lesson = state.lesson;
+    const skipped = lesson.skipped;
+    const closedTyped = typedOf(raw, true);
+    lesson.skipped = skipped;
+    const closed = evaluate(closedTyped);
+    const open = evaluate(typed);
+    return closed.leadingWords > open.leadingWords ? evaluate(closedTyped) : open;
+  }
+
+  /** 頭前連紲拍著的詞鎖起來，後壁綴的空白嘛鎖。上尾拍著的詞愛等後一个詞開始拍才鎖。 */
   function lockWords(raw, leadingWords) {
     const lesson = state.lesson;
     if (leadingWords === 0) return;
@@ -1242,6 +1255,10 @@
     lesson.skipped = skipped;
     end = Math.max(end, state.locked.length);
     while (/\s/.test(raw[end] || "")) end += 1;
+    if (end === raw.length) {
+      lockWords(raw, leadingWords - 1);
+      return;
+    }
     state.locked = raw.slice(0, end);
   }
 
@@ -1249,11 +1266,18 @@
   function restoreLocked() {
     const input = els.input;
     const value = input.value;
+    const limit = state.locked.length;
     if (value.startsWith(state.locked)) {
+      // 徙出鎖起來的範圍了後，瀏覽器有時會共游標留佇拄拍的字頭前
+      if (!state.composing && input.selectionStart < limit) {
+        const added = Math.max(0, value.length - state.lastValue.length);
+        const caret = Math.min(value.length, limit + added);
+        input.setSelectionRange(caret, caret);
+      }
       state.lastValue = value;
       return;
     }
-    let tail = (state.lastValue || "").slice(state.locked.length);
+    let tail = state.lastValue.slice(state.locked.length);
     while (tail && !value.endsWith(tail)) tail = tail.slice(1);
     input.value = state.locked + tail;
     input.setSelectionRange(state.locked.length, state.locked.length);
@@ -1296,7 +1320,7 @@
       const typed = typedOf(complete ? trimmed : raw);
       const track = isSlide() ? trackSlide : trackRoman;
       if (track(typed)) renderKeys();
-      const { leadingWords } = evaluate(typed);
+      const { leadingWords } = markTyped(raw, typed);
       els.confirmHint.hidden = lesson.mode !== "code" || complete || !ready;
       if (state.composing) return;
       if (complete) {
