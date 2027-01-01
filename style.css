@@ -62,6 +62,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* 代先留捲軸的位，內容變長的時版面才袂徙位 */
+  scrollbar-gutter: stable;
 }
 
 body {
