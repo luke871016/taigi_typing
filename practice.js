@@ -158,7 +158,13 @@
           ? Sokphah.encodeText(roman)
           : romanToCode(roman, slide ? "numeric" : method);
       if (!code || !CODE_RE.test(code) || countKeys(code) === 0) return null;
-      const units = slide ? romanUnits(roman, sys) : [...code].filter((ch) => KEY_RE.test(ch));
+      // 滑台語照聲韻算，速拍照齒的功能算，其他照齒算
+      const ownUnits = slide
+        ? romanUnits(roman, sys)
+        : method === "sokphah"
+          ? Sokphah.textUnits(roman)
+          : null;
+      const units = ownUnits || [...code].filter((ch) => KEY_RE.test(ch));
       if (units.length === 0) return null;
       return {
         hanji,
@@ -167,7 +173,7 @@
         freq: freqValue,
         weight: wordWeight(freqValue),
         keys: [...new Set(units)],
-        units: slide ? units : null,
+        units: ownUnits,
         syllables,
       };
     };
@@ -325,12 +331,46 @@
     return current.order.map(({ key }) => key);
   }
 
+  /** 練習單位寫予人看的名，譬如速拍的「s:ang」寫做「s -ang」。 */
+  function unitName(unit) {
+    if (!isSokphah()) return unit;
+    const { key, label } = Sokphah.describeUnit(unit, system());
+    return label && label !== key ? `${key} ${label}` : key;
+  }
+
+  /** 速拍以早規齒做伙算。舊設定內底有開的齒，兩个功能攏算有開。 */
+  function splitSavedKeys(current, keys) {
+    return allComboKeys(current).filter((unit) => keys.includes(unit[0]));
+  }
+
+  /** 舊進度換做照功能算：有兩个功能的齒分袂出是佗一个，紀錄對頭開始。 */
+  function splitSavedProgress(current, saved) {
+    const freq = new Map();
+    for (const word of current.words) {
+      for (const key of word.code) {
+        if (KEY_RE.test(key)) freq.set(key, (freq.get(key) || 0) + 1);
+      }
+    }
+    const oldOrder = [...freq].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const opened = new Set(oldOrder.slice(0, saved.unlocked).map(([key]) => key));
+    const firstLocked = current.order.findIndex(({ key }) => !opened.has(key[0]));
+    saved.unlocked = firstLocked < 0 ? current.order.length : firstLocked;
+    for (const key of Object.keys(saved.keys || {})) {
+      if (Sokphah.describeUnit(key, system()).split) delete saved.keys[key];
+    }
+    saved.split = true;
+  }
+
   /** 自訂模式的解鎖佮專注，照羅馬字佮輸入法分開記。頭一擺預設全部打開、無設專注。 */
   function customConfig(current = combo()) {
     const allowed = new Set(allComboKeys(current));
     const saved = state.settings.custom && state.settings.custom[comboId()];
+    const opened =
+      isSokphah() && Array.isArray(saved?.unlocked) && !saved.split
+        ? splitSavedKeys(current, saved.unlocked)
+        : saved?.unlocked;
     const unlocked = new Set(
-      Array.isArray(saved?.unlocked) ? saved.unlocked.filter((key) => allowed.has(key)) : [...allowed],
+      Array.isArray(opened) ? opened.filter((key) => allowed.has(key)) : [...allowed],
     );
     const savedFocus = Array.isArray(saved?.focus)
       ? saved.focus.filter((key) => unlocked.has(key))
@@ -346,6 +386,7 @@
     state.settings.custom[comboId()] = {
       unlocked: [...unlocked],
       focus: [...focus].filter((key) => unlocked.has(key)),
+      ...(isSokphah() && { split: true }),
     };
     saveSettings();
   }
@@ -382,9 +423,10 @@
     const id = progressId();
     let saved = state.progress[id];
     if (!saved || typeof saved !== "object") {
-      saved = { unlocked: current.startKeys, keys: {} };
+      saved = { unlocked: current.startKeys, keys: {}, ...(isSokphah() && { split: true }) };
       state.progress[id] = saved;
     }
+    if (isSokphah() && !saved.split) splitSavedProgress(current, saved);
     if (!saved.keys || typeof saved.keys !== "object") saved.keys = {};
     const unlocked = Number(saved.unlocked) || 0;
     saved.unlocked = Math.min(current.order.length, Math.max(current.startKeys, unlocked));
@@ -618,13 +660,14 @@
     const keyboard = !isSlide();
     els.keyTiles.classList.toggle("is-keyboard", keyboard);
     els.keyTiles.classList.toggle("has-sounds", isSokphah());
+    els.keyTiles.classList.toggle("is-custom", isCustom());
     if (!keyboard) return null;
     const slots = new Map();
-    const used = new Set(current.order.map(({ key }) => key));
+    const used = new Set(current.order.map(({ key }) => key[0]));
     for (const [keys, shift] of KEYBOARD_ROWS) {
       if (![...keys].some((key) => used.has(key))) continue;
       const row = document.createElement("div");
-      row.className = "key-row";
+      row.className = /[0-9]/.test(keys) ? "key-row is-digits" : "key-row";
       row.setAttribute("role", "presentation");
       row.style.setProperty("--shift", shift);
       for (const key of keys) {
@@ -637,6 +680,36 @@
       els.keyTiles.appendChild(row);
     }
     return slots;
+  }
+
+  /** 有兩个功能的齒：頂懸寫齒名，下跤分兩爿，逐爿家己一个單位。 */
+  function splitKey(slots, key) {
+    const slot = slots.get(key);
+    if (slot.classList.contains("key-split")) return slot;
+    const group = document.createElement("span");
+    group.className = "key-split";
+    group.setAttribute("role", "presentation");
+    const cap = document.createElement("span");
+    cap.className = "key-cap";
+    cap.setAttribute("aria-hidden", "true");
+    cap.textContent = key;
+    group.appendChild(cap);
+    slot.replaceWith(group);
+    slots.set(key, group);
+    return group;
+  }
+
+  function placeTile(tile, slots, role) {
+    if (!slots) {
+      els.keyTiles.appendChild(tile);
+    } else if (role && role.split) {
+      const group = splitKey(slots, role.key);
+      tile.classList.add("key-half");
+      if (role.index === 0) group.firstChild.after(tile);
+      else group.appendChild(tile);
+    } else {
+      slots.get(tile.dataset.key).replaceWith(tile);
+    }
   }
 
   function syncCustomPanel() {
@@ -666,16 +739,17 @@
       const idle = !locked && !practicable.has(key);
       const measured = !locked && stat && stat.n > 0;
       tile.className = "key-tile";
-      if (key.length > 1) tile.classList.add("is-wide");
-      tile.textContent = key;
+      const role = isSokphah() ? Sokphah.describeUnit(key, system()) : null;
+      tile.textContent = role && role.split ? role.label : role ? role.key : key;
       tile.dataset.key = key;
-      const sound = isSokphah() ? Sokphah.keySound(key, system()) : "";
-      if (sound) {
-        const caption = document.createElement("span");
-        caption.className = "key-sound";
-        caption.textContent = sound;
-        tile.appendChild(caption);
-        tile.dataset.sound = sound;
+      if (role && role.sound) {
+        tile.dataset.sound = role.sound;
+        if (!role.split && role.label !== role.key) {
+          const caption = document.createElement("span");
+          caption.className = "key-sound";
+          caption.textContent = role.label;
+          tile.appendChild(caption);
+        }
       }
       tile.setAttribute("role", custom ? "button" : "listitem");
       if (custom) {
@@ -713,14 +787,12 @@
       } else if (!tile.dataset.status) {
         tile.dataset.status = "猶未有紀錄";
       }
-      const label = sound ? [key, sound] : [key];
+      const label = role && role.sound ? [role.key, role.sound] : [key];
       if (tile.dataset.speed) label.push(`${tile.dataset.speed} 齒/分`, tile.dataset.meta);
       if (tile.dataset.status) label.push(tile.dataset.status);
       tile.setAttribute("aria-label", label.join("，"));
       if (key === state.focus) tile.classList.add("is-focus");
-      const slot = slots && slots.get(key);
-      if (slot) slot.replaceWith(tile);
-      else els.keyTiles.appendChild(tile);
+      placeTile(tile, slots, role);
     });
     // 觸控點過的齒會一直算 :hover，所以干焦滑鼠才照 hover 重畫
     const hovered = pointerKind === "mouse" && els.keyTiles.querySelector(".key-tile:hover");
@@ -737,7 +809,9 @@
     tip.replaceChildren();
     const name = document.createElement("div");
     name.className = "key-tooltip-key";
-    name.textContent = [tile.dataset.key, tile.dataset.sound].filter(Boolean).join("　");
+    name.textContent = tile.dataset.sound
+      ? `${tile.dataset.key[0]}　${tile.dataset.sound}`
+      : tile.dataset.key;
     tip.appendChild(name);
 
     const speed = document.createElement("div");
@@ -806,9 +880,9 @@
     const saved = progress();
     const names = practiceNames();
     const unlocked = unlockedCount(current, saved);
-    const unit = isSlide() ? "个聲韻" : "齒";
+    const unit = isSlide() ? "个聲韻" : isSokphah() ? "項" : "齒";
     const focus = state.focus
-      ? ` <span class="focus-item">練習拍 <kbd>${escapeHtml(state.focus)}</kbd></span>`
+      ? ` <span class="focus-item">練習拍 <kbd>${escapeHtml(unitName(state.focus))}</kbd></span>`
       : "";
     els.summary.innerHTML =
       spacedItemsHtml([
@@ -818,7 +892,7 @@
       ]) + focus;
     if (isCustom()) {
       const chosen = [...customConfig(current).focus];
-      const focusNote = chosen.length > 0 ? `專注 ${chosen.join("、")}` : "純隨機";
+      const focusNote = chosen.length > 0 ? `專注 ${chosen.map(unitName).join("、")}` : "純隨機";
       els.note.textContent = `自訂打開 ${unlocked} / ${current.order.length} ${unit}，${focusNote}`;
     } else {
       els.note.textContent = `已經解鎖 ${unlocked} / ${current.order.length} ${unit}`;
@@ -952,6 +1026,13 @@
     input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
   }
 
+  /** 題目輸入碼的逐个位置是佗一个練習單位；空白無單位。 */
+  function unitPositions(code, words) {
+    const units = words.flatMap((word) => word.units);
+    let next = 0;
+    return [...code].map((ch) => (KEY_RE.test(ch) ? units[next++] : null));
+  }
+
   function renderLesson(words, options = {}) {
     const mode = inputMode();
     const fragments = [];
@@ -994,6 +1075,7 @@
         : null,
       codeSyllables: mode === "code" ? words.flatMap(codeSyllables) : null,
       skipped: new Set(),
+      unitAt: isSokphah() ? unitPositions(expected.join(""), words) : null,
       spans:
         mode !== "hanji" && isSlide()
           ? unitSpans(
@@ -1091,6 +1173,7 @@
   function trackRoman(typed) {
     const track = state.track;
     const goal = state.lesson.target;
+    const unitAt = state.lesson.unitAt;
     const now = performance.now();
     let prefix = 0;
     while (prefix < typed.length && prefix < goal.length && typed[prefix] === goal[prefix]) {
@@ -1108,7 +1191,7 @@
         if (perKey <= MAX_KEY_INTERVAL_MS) {
           for (let index = track.prefix; index < prefix; index += 1) {
             if (skipped.has(index) || !KEY_RE.test(goal[index])) continue;
-            recordHit(goal[index], perKey);
+            recordHit(unitAt ? unitAt[index] : goal[index], perKey);
             changed = true;
           }
         }
@@ -1120,7 +1203,7 @@
     track.prefix = prefix;
     if (typed.length > prefix) {
       if (track.missAt !== prefix && KEY_RE.test(goal[prefix] || "")) {
-        recordMiss(goal[prefix]);
+        recordMiss(unitAt ? unitAt[prefix] : goal[prefix]);
         track.misses += 1;
         changed = true;
       }
@@ -1220,7 +1303,7 @@
       `${perMinute(correctSyllables).toFixed(1)} 音節/分`,
       `${formatElapsed(elapsed)} 拍完`,
     ];
-    if (opened.length > 0) parts.push(`過關，解鎖「${opened.join("」「")}」`);
+    if (opened.length > 0) parts.push(`過關，解鎖「${opened.map(unitName).join("」「")}」`);
     els.banner.hidden = false;
     els.banner.innerHTML = spacedItemsHtml(parts);
 

@@ -160,25 +160,64 @@ window.Sokphah = (() => {
     return out;
   }
 
-  // 逐齒代表的音：聲母、韻母、韻尾
-  const KEY_SOUNDS = {
-    q: "ia", w: "∅/oo", e: "e", r: "+r", t: "t/-un/-t", y: "th/ui", u: "u", i: "i", o: "o",
-    p: "p/-in/-p", a: "a", s: "s/-ang", d: "kh/-an", f: "ph/iu", g: "g/au", h: "h/-h",
-    j: "j/ai", k: "k/-k", l: "l/-nn", z: "ua", x: "tsh/-ng", c: "ts/-ong", v: "ng/io",
-    b: "b/ue", n: "n/-ing/-n", m: "m/-m",
+  /*
+    練習單位：一齒若有兩个無仝款的功能，就分開算。
+    「s」是聲母 s，「s:ang」是韻母 -ang。韻尾 p t k h m n 佮聲母仝音，無分開。
+    [頭一个功能, 第二个功能]
+  */
+  const KEY_ROLES = {
+    q: ["ia"], w: ["∅", "oo"], e: ["e"], r: ["+r"], t: ["t/-t", "-un"], y: ["th", "ui"],
+    u: ["u"], i: ["i"], o: ["o"], p: ["p/-p", "-in"],
+    a: ["a"], s: ["s", "-ang"], d: ["kh", "-an"], f: ["ph", "iu"], g: ["g", "au"],
+    h: ["h/-h"], j: ["j", "ai"], k: ["k/-k"], l: ["l", "-nn"],
+    z: ["ua"], x: ["tsh", "-ng"], c: ["ts", "-ong"], v: ["ng", "io"], b: ["b", "ue"],
+    n: ["n/-n", "-ing"], m: ["m/-m"],
   };
+  // 韻尾干焦這幾齒佮聲母無仝音
+  const SPLIT_CODAS = new Set(["l", "x"]);
 
-  function keySound(key, system) {
-    const sound = KEY_SOUNDS[key] || "";
-    if (system !== "poj") return sound;
-    return sound
-      .replace("ts", "ch")
-      .replace("ua", "oa")
-      .replace("ue", "oe")
-      .replace("-ing", "-eng")
-      .replace("-nn", "-ⁿ")
-      .replace("oo", "o\u0358");
+  function secondRole(key) {
+    const role = KEY_ROLES[key] && KEY_ROLES[key][1];
+    return role ? `${key}:${role.replace("-", "")}` : key;
   }
 
-  return { encodeSyllable, encodeText, wordSyllables, matchTyped, keySound };
+  /** 韻母的逐齒 → 練習單位 */
+  function finalUnits(finalKeys) {
+    if (finalKeys === "iut") return ["i", "u", "t"];
+    // 規个韻母一齒：-ang、-an、-ing……抑是單一个元音
+    if (finalKeys.length === 1) return [finalKeys === "m" ? "m" : secondRole(finalKeys)];
+    return [...finalKeys].map((key, index) => {
+      // 頭一齒一定是元音（mh、xh 除外）；後壁的 g、j、w 是 iau、uai、ioo 的元音
+      const isVowel = index === 0 || /[gjw]/.test(key);
+      return (isVowel && key !== "m") || SPLIT_CODAS.has(key) ? secondRole(key) : key;
+    });
+  }
+
+  /** 規段羅馬字 → 練習單位，逐个單位對應 encodeText 出來的一齒 */
+  function textUnits(text) {
+    return (text.match(/[\p{L}\p{M}]+/gu) || []).flatMap((syllable) => {
+      const { body, tone } = encodeSyllable(syllable);
+      return [body[0], ...finalUnits(body.slice(1)), tone];
+    });
+  }
+
+  /** 單位的齒名、代表的音、是第幾个功能、彼齒有無分開 */
+  function describeUnit(unit, system) {
+    const key = unit[0];
+    const roles = KEY_ROLES[key] || [];
+    const index = unit.length > 1 ? 1 : 0;
+    let sound = roles[index] || "";
+    if (system === "poj") {
+      sound = sound
+        .replace("ts", "ch")
+        .replace("ua", "oa")
+        .replace("ue", "oe")
+        .replace("-ing", "-eng")
+        .replace("-nn", "-ⁿ")
+        .replace("oo", "o\u0358");
+    }
+    return { key, sound, label: sound.split("/")[0], index, split: roles.length > 1 };
+  }
+
+  return { encodeSyllable, encodeText, textUnits, wordSyllables, matchTyped, describeUnit };
 })();

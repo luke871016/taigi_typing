@@ -1339,19 +1339,64 @@ button.select-menu-button {
   touch-action: manipulation;
 }
 
-/* 速拍：齒名下跤閣寫這齒代表的音 */
-.has-sounds .key-row > span {
-  height: 48px;
+/* 速拍：一齒兩个功能的時，齒名下跤分兩爿，速度佮解鎖逐爿家己算 */
+.has-sounds .key-row:not(.is-digits) > span {
+  height: 56px;
 }
 
 .has-sounds .key-tile {
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .key-sound {
+  font-size: 12px;
+}
+
+.key-split {
+  display: grid;
+  grid-template-rows: 27px minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.key-cap {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.key-split .key-half {
+  min-width: 0;
+  height: auto;
+  padding: 0 0 2px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
   font-size: 11px;
-  white-space: nowrap;
+}
+
+.key-half + .key-half {
+  border-left: 1px solid var(--line);
+}
+
+/* 分隔線固定一色，莫綴速度抑是解鎖變 */
+.has-sounds .key-split .key-half {
+  border-color: var(--line);
+}
+
+/* 兩爿攏猶未開，規齒才做伙變淺 */
+.key-split:not(:has(.key-half:not(.is-locked))) {
+  border-color: var(--field);
+  background: var(--field);
+  color: var(--faint);
 }
 
 .key-tile.has-speed {
@@ -1396,6 +1441,15 @@ button.select-menu-button {
 
 .key-tile.is-focus {
   box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* 外框會予齒的邊仔裁掉，所以畫佇內底 */
+.key-half.is-chosen {
+  outline-offset: -2px;
+}
+
+.key-half.is-focus {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 .key-tile.is-editable:focus-visible {
@@ -1643,13 +1697,44 @@ button.select-menu-button {
     height: 32px;
   }
 
-  /* 手機的齒傷狹，囥袂落；點齒的時才顯示 */
-  .has-sounds .key-row > span {
-    height: 32px;
+  /* 手機的齒較狹，兩个功能改做頂下排 */
+  .has-sounds .key-row:not(.is-digits) > span {
+    height: 50px;
   }
 
-  .key-sound {
-    display: none;
+  .has-sounds .key-tile {
+    gap: 3px;
+  }
+
+  .key-sound,
+  .key-split .key-half {
+    font-size: 10px;
+  }
+
+  .key-split {
+    grid-template-rows: 18px repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .key-cap {
+    font-size: 14px;
+  }
+
+  .key-split .key-half {
+    padding: 0;
+  }
+
+  .key-half + .key-half {
+    border-left: 0;
+  }
+
+  .key-half.has-speed {
+    background-size: var(--key-mix) 2px, auto;
+  }
+
+  /* 自訂的時愛點會著 */
+  .has-sounds.is-custom .key-row:not(.is-digits) > span {
+    height: 66px;
   }
 
   .practice-next {
