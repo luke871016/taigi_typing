@@ -1339,24 +1339,28 @@ button.select-menu-button {
   touch-action: manipulation;
 }
 
-/* 速拍：一齒兩个功能的時，齒名下跤分兩爿，速度佮解鎖逐爿家己算 */
-.has-sounds .key-row:not(.is-digits) > span {
-  height: 56px;
+/*
+  速拍：一齒有兩个功能的時，看起來猶原是一齒，下跤寫「s/-ang」。
+  猶未開的功能字較淺，底的速度線分做兩節，倒爿是頭一个功能，正爿是第二个。
+*/
+.has-sounds .key-row > span {
+  height: 48px;
 }
 
 .has-sounds .key-tile {
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .key-sound {
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .key-split {
+  position: relative;
   display: grid;
-  grid-template-rows: 27px minmax(0, 1fr);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: var(--radius);
@@ -1364,39 +1368,124 @@ button.select-menu-button {
   color: var(--ink);
 }
 
+/* 字囥佇頂懸，下跤兩爿干焦負責予人點佮停 */
 .key-cap {
+  position: absolute;
+  inset: 0;
   display: flex;
-  grid-column: 1 / -1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   font-size: 16px;
   line-height: 1;
+  pointer-events: none;
 }
 
-.key-split .key-half {
+.key-slash,
+.key-role.is-locked {
+  color: var(--faint);
+}
+
+.key-role.is-marked {
+  color: var(--green-dark);
+  font-weight: bold;
+}
+
+.key-split .key-half.key-tile {
   min-width: 0;
   height: auto;
-  padding: 0 0 2px;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--line);
   border-radius: 0;
-  font-size: 11px;
+  background: none;
 }
 
-.key-half + .key-half {
-  border-left: 1px solid var(--line);
+.key-half::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(50% - 1px);
+  height: 4px;
+  content: "";
 }
 
-/* 分隔線固定一色，莫綴速度抑是解鎖變 */
-.has-sounds .key-split .key-half {
-  border-color: var(--line);
+.key-half.is-second::after {
+  left: calc(50% + 1px);
 }
 
-/* 兩爿攏猶未開，規齒才做伙變淺 */
-.key-split:not(:has(.key-half:not(.is-locked))) {
+.key-half.has-speed::after {
+  background: linear-gradient(var(--speed), var(--speed)) left / var(--key-mix) 100% no-repeat;
+}
+
+/* 規齒的底色照較慢的彼个功能 */
+.key-split.has-speed {
+  --speed: color-mix(in oklch, var(--green) var(--key-mix), var(--slow));
+  border-color: color-mix(in srgb, var(--speed) 50%, var(--paper));
+  background: color-mix(in srgb, var(--speed) 26%, var(--paper));
+}
+
+.key-split.is-locked {
   border-color: var(--field);
   background: var(--field);
   color: var(--faint);
+}
+
+.key-split.is-chosen {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.key-split.is-focus {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* 手機的齒傷狹，囥袂落；點齒的時才顯示 */
+@container (max-width: 480px) {
+  .has-sounds .key-row > span {
+    height: 32px;
+  }
+
+  .key-sound {
+    display: none;
+  }
+
+  /* 有開的功能，底才有線 */
+  .key-half:not(.is-locked)::after {
+    height: 3px;
+    background-color: var(--edge);
+  }
+
+  /* 自訂的時愛看有、點會著：兩个功能排做兩逝 */
+  .is-custom .key-row:not(.is-digits) > span {
+    height: 62px;
+  }
+
+  .is-custom .key-sound {
+    display: block;
+    font-size: 11px;
+  }
+
+  .is-custom .key-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: 20px 20px;
+    padding-top: 20px;
+  }
+
+  .is-custom .key-split .key-cap {
+    justify-content: flex-start;
+    gap: 0;
+    line-height: 20px;
+  }
+
+  .is-custom .key-split .key-role {
+    display: block;
+    text-align: center;
+  }
+
+  .is-custom .key-slash {
+    display: none;
+  }
 }
 
 .key-tile.has-speed {
@@ -1443,18 +1532,23 @@ button.select-menu-button {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-/* 外框會予齒的邊仔裁掉，所以畫佇內底 */
-.key-half.is-chosen {
-  outline-offset: -2px;
+/* 記號畫佇規齒，毋是畫佇半爿 */
+.key-tile.key-half.is-chosen {
+  outline: 0;
 }
 
-.key-half.is-focus {
-  box-shadow: inset 0 0 0 2px var(--ink);
+.key-tile.key-half.is-focus {
+  box-shadow: none;
 }
 
 .key-tile.is-editable:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
+}
+
+.key-tile.key-half.is-editable:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
 }
 
 .key-tooltip {
@@ -1695,46 +1789,6 @@ button.select-menu-button {
 
   .key-row > span {
     height: 32px;
-  }
-
-  /* 手機的齒較狹，兩个功能改做頂下排 */
-  .has-sounds .key-row:not(.is-digits) > span {
-    height: 50px;
-  }
-
-  .has-sounds .key-tile {
-    gap: 3px;
-  }
-
-  .key-sound,
-  .key-split .key-half {
-    font-size: 10px;
-  }
-
-  .key-split {
-    grid-template-rows: 18px repeat(2, minmax(0, 1fr));
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .key-cap {
-    font-size: 14px;
-  }
-
-  .key-split .key-half {
-    padding: 0;
-  }
-
-  .key-half + .key-half {
-    border-left: 0;
-  }
-
-  .key-half.has-speed {
-    background-size: var(--key-mix) 2px, auto;
-  }
-
-  /* 自訂的時愛點會著 */
-  .has-sounds.is-custom .key-row:not(.is-digits) > span {
-    height: 66px;
   }
 
   .practice-next {

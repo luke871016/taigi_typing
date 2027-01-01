@@ -682,34 +682,60 @@
     return slots;
   }
 
-  /** 有兩个功能的齒：頂懸寫齒名，下跤分兩爿，逐爿家己一个單位。 */
+  /** 有兩个功能的齒：看起來是一齒，內底有兩爿，逐爿家己一个單位。 */
   function splitKey(slots, key) {
     const slot = slots.get(key);
     if (slot.classList.contains("key-split")) return slot;
     const group = document.createElement("span");
-    group.className = "key-split";
+    group.className = "key-split is-locked";
     group.setAttribute("role", "presentation");
     const cap = document.createElement("span");
     cap.className = "key-cap";
     cap.setAttribute("aria-hidden", "true");
-    cap.textContent = key;
+    const sound = document.createElement("span");
+    sound.className = "key-sound";
+    const slash = document.createElement("span");
+    slash.className = "key-slash";
+    slash.textContent = "/";
+    sound.appendChild(slash);
+    cap.append(key, sound);
     group.appendChild(cap);
     slot.replaceWith(group);
     slots.set(key, group);
     return group;
   }
 
-  function placeTile(tile, slots, role) {
-    if (!slots) {
-      els.keyTiles.appendChild(tile);
-    } else if (role && role.split) {
-      const group = splitKey(slots, role.key);
-      tile.classList.add("key-half");
-      if (role.index === 0) group.firstChild.after(tile);
-      else group.appendChild(tile);
-    } else {
-      slots.get(tile.dataset.key).replaceWith(tile);
+  function placeHalf(tile, group, role) {
+    const has = (name) => tile.classList.contains(name);
+    const second = role.index === 1;
+    const label = document.createElement("span");
+    label.className = "key-role";
+    label.classList.toggle("is-locked", has("is-locked"));
+    label.classList.toggle("is-marked", has("is-focus") || has("is-chosen"));
+    label.textContent = role.label;
+    const slash = group.querySelector(".key-slash");
+    if (second) slash.after(label);
+    else slash.before(label);
+
+    tile.classList.add("key-half");
+    tile.classList.toggle("is-second", second);
+    if (second) group.appendChild(tile);
+    else group.firstChild.after(tile);
+
+    if (!has("is-locked")) group.classList.remove("is-locked");
+    for (const name of ["is-focus", "is-chosen"]) if (has(name)) group.classList.add(name);
+    if (has("has-speed")) {
+      const mix = parseFloat(tile.dataset.mix);
+      const other = parseFloat(group.style.getPropertyValue("--key-mix"));
+      group.classList.add("has-speed");
+      group.style.setProperty("--key-mix", `${Number.isNaN(other) ? mix : Math.min(mix, other)}%`);
     }
+  }
+
+  function placeTile(tile, slots, role) {
+    if (!slots) els.keyTiles.appendChild(tile);
+    else if (role && role.split) placeHalf(tile, splitKey(slots, role.key), role);
+    else slots.get(tile.dataset.key).replaceWith(tile);
   }
 
   function syncCustomPanel() {
@@ -740,7 +766,7 @@
       const measured = !locked && stat && stat.n > 0;
       tile.className = "key-tile";
       const role = isSokphah() ? Sokphah.describeUnit(key, system()) : null;
-      tile.textContent = role && role.split ? role.label : role ? role.key : key;
+      tile.textContent = role && role.split ? "" : role ? role.key : key;
       tile.dataset.key = key;
       if (role && role.sound) {
         tile.dataset.sound = role.sound;
