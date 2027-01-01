@@ -788,7 +788,7 @@
       }
       if (locked) {
         tile.classList.add("is-locked");
-        tile.dataset.status = custom ? "猶未開，點一下打開" : "猶未開";
+        tile.dataset.status = custom ? "猶未開，揤一下共開開" : "猶未開";
       } else if (idle) {
         tile.classList.add("is-idle");
         tile.dataset.status = custom
@@ -919,7 +919,7 @@
     if (isCustom()) {
       const chosen = [...customConfig(current).focus];
       const focusNote = chosen.length > 0 ? `專注 ${chosen.map(unitName).join("、")}` : "純隨機";
-      els.note.textContent = `自訂打開 ${unlocked} / ${current.order.length} ${unit}，${focusNote}`;
+      els.note.textContent = `自訂拍開 ${unlocked} / ${current.order.length} ${unit}，${focusNote}`;
     } else {
       els.note.textContent = `已經解鎖 ${unlocked} / ${current.order.length} ${unit}`;
     }
