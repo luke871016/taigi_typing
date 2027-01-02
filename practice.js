@@ -792,7 +792,7 @@
       } else if (idle) {
         tile.classList.add("is-idle");
         tile.dataset.status = custom
-          ? "這馬打開的鍵組袂出詞"
+          ? "這馬設定的齒鬥袂出任何的詞"
           : "等後壁的齒攏開了才有詞通練";
       }
       if (chosen.has(key)) {
@@ -1155,7 +1155,7 @@
     els.nextBtn.hidden = true;
     els.banner.hidden = false;
     els.banner.textContent = isCustom()
-      ? "這馬打開的鍵組袂出題目，請閣打開較多个鍵。"
+      ? "這馬開開的齒仔注袂出題目，請閣拍開閣較濟齒。"
       : "這馬無題目通練。";
     fitInput();
   }
