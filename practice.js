@@ -1155,7 +1155,7 @@
     els.nextBtn.hidden = true;
     els.banner.hidden = false;
     els.banner.textContent = isCustom()
-      ? "這馬開開的齒仔注袂出題目，請閣拍開閣較濟齒。"
+      ? "這馬開開的齒仔鬥袂出題目，請閣拍開閣較濟齒。"
       : "這馬無題目通練。";
     fitInput();
   }
